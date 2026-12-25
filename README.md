@@ -10,6 +10,34 @@ Grab the latest Windows build from the [Releases page](../../releases/latest), e
 
 Requires the Microsoft Edge WebView2 Runtime (preinstalled on Windows 11 and most Windows 10 systems).
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/lyrics.png" alt="Synchronized lyrics view" width="100%">
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/story.png" alt="Song story, credits and artist bio" width="100%"></td>
+    <td width="50%"><img src="docs/screenshots/home.png" alt="YouTube Music home with the floating pill" width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Song story, credits and artist bio</sub></td>
+    <td align="center"><sub>YouTube Music with the floating pill</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" valign="middle" width="50%"><img src="docs/screenshots/discord.png" alt="Discord Rich Presence" width="360"></td>
+    <td align="center" valign="middle" width="50%"><img src="docs/screenshots/close-dialog.png" alt="Close confirmation dialog" width="360"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Discord Rich Presence</sub></td>
+    <td align="center"><sub>Close confirmation</sub></td>
+  </tr>
+</table>
+
 ## Features
 
 - **Synchronized lyrics** powered by [LRCLIB](https://lrclib.net/), plus **song context, credits and artist bio** from public Genius endpoints.
