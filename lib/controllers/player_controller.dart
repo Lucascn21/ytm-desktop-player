@@ -1,0 +1,375 @@
+import 'dart:async';
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
+import 'package:window_manager/window_manager.dart';
+import '../domain/player_event.dart';
+import '../models/song_info.dart';
+import '../models/song_meaning.dart';
+import '../services/contracts/platform_webview.dart';
+import '../services/discord_service.dart';
+import '../services/genius_meaning_service.dart';
+import '../services/lyrics_service.dart';
+import '../services/media_keys_service.dart';
+import '../services/tray_service.dart';
+import '../services/ytm_bridge.dart';
+
+/// Controlador central de negocio y estado del reproductor.
+/// Gestiona la interacción con WebView, Discord RPC, servicio de letras, media keys y system tray.
+class PlayerController {
+  final PlatformWebView webview = PlatformWebView.create();
+  final DiscordService discord = DiscordService();
+  final LyricsService lyrics = LyricsService();
+  final GeniusMeaningService meaningService = GeniusMeaningService();
+  final MediaKeysService mediaKeys = MediaKeysService();
+  late final TrayService tray;
+
+  // Estados reactivos granulares
+  final ValueNotifier<bool> isWebviewReady = ValueNotifier<bool>(false);
+  final ValueNotifier<SongInfo?> currentSong = ValueNotifier<SongInfo?>(null);
+  final ValueNotifier<SongMeaning?> currentMeaning = ValueNotifier<SongMeaning?>(null);
+  final ValueNotifier<double> playbackPosition = ValueNotifier<double>(0.0);
+  final ValueNotifier<bool> isPlaying = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> showKaraoke = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> audioOnlyMode = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> isLoadingLyrics = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> isLoadingMeaning = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> discordEnabled = ValueNotifier<bool>(true);
+  final ValueNotifier<String> likeStatus = ValueNotifier<String>('INDIFFERENT');
+  final ValueNotifier<bool> isShuffle = ValueNotifier<bool>(false);
+  final ValueNotifier<String> repeatMode = ValueNotifier<String>('NONE');
+  final ValueNotifier<int> karaokeTab = ValueNotifier<int>(0); // 0: Letras, 1: Significado
+  int _lastDiscordUpdateEpoch = 0;
+  int _lyricsReqId = 0;
+  int _meaningReqId = 0;
+  bool _isDisposed = false;
+
+  /// Extrae el primer ID numérico válido (17-20 dígitos) ignorando comentarios `#` y líneas vacías.
+  static String parseDiscordClientId(String raw) {
+    final numeric = RegExp(r'^\d{17,20}$');
+    for (final line in raw.split(RegExp(r'\r?\n'))) {
+      final trimmed = line.trim();
+      if (trimmed.isEmpty || trimmed.startsWith('#')) continue;
+      if (numeric.hasMatch(trimmed)) return trimmed;
+    }
+    return '';
+  }
+
+  // Callback para errores de inicialización si es necesario
+  void Function(String error)? onError;
+
+  PlayerController() {
+    tray = TrayService(controller: this);
+  }
+
+  Future<void> initialize() async {
+    // 1. Cargar Discord Client ID de forma agnóstica (env / dart-define / archivo local)
+    String clientId = parseDiscordClientId(DiscordService.defaultClientId);
+    if (clientId.isEmpty) {
+      clientId = parseDiscordClientId(Platform.environment['DISCORD_CLIENT_ID'] ?? '');
+    }
+    try {
+      final exeDir = p.dirname(Platform.resolvedExecutable);
+      final idFile = File(p.join(exeDir, 'discord_client_id.txt'));
+      if (idFile.existsSync()) {
+        final parsed = parseDiscordClientId(idFile.readAsStringSync());
+        if (parsed.isNotEmpty) clientId = parsed;
+      }
+    } catch (_) {}
+
+    if (clientId.isNotEmpty) {
+      discord.initialize(clientId);
+    }
+    discordEnabled.value = discord.isConnected && discord.isEnabled;
+
+    // 2. Teclas multimedia globales y System Tray
+    mediaKeys.onPlayPause = togglePlayPause;
+    mediaKeys.onNextTrack = nextTrack;
+    mediaKeys.onPrevTrack = previousTrack;
+    mediaKeys.onStop = () => webview.executeScript('document.querySelector("video")?.pause();');
+    mediaKeys.initialize();
+
+    await tray.initialize();
+
+    try {
+      await webview.initialize(
+        onMessage: _handleWebMessage,
+        onError: (err) => onError?.call(err),
+      );
+      isWebviewReady.value = true;
+    } catch (e) {
+      onError?.call('Failed to initialize WebView: $e');
+    }
+  }
+
+  void _handleWebMessage(dynamic rawMsg) {
+    final event = PlayerEvent.fromDynamic(rawMsg);
+    if (event == null) return;
+
+    // Pattern matching exhaustivo de Dart 3
+    switch (event) {
+      case TrackChangeEvent e:
+        final newSong = SongInfo(
+          title: e.title,
+          artist: e.artist,
+          album: e.album,
+          coverUrl: e.coverUrl,
+          duration: e.duration,
+          position: e.position,
+          isPlaying: e.isPlaying,
+        );
+
+        currentSong.value = newSong;
+        playbackPosition.value = e.position;
+        isPlaying.value = e.isPlaying;
+        likeStatus.value = e.likeStatus;
+        isShuffle.value = e.isShuffle;
+        repeatMode.value = e.repeatMode;
+        if (e.isPlaying) {
+          _lastDiscordUpdateEpoch = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+          discord.updatePresence(
+            title: e.title,
+            artist: e.artist,
+            album: e.album,
+            coverUrl: e.coverUrl,
+            position: e.position,
+            duration: e.duration,
+            isPlaying: true,
+          );
+        } else {
+          discord.clear();
+        }
+
+        tray.updateContextMenu();
+        fetchLyrics(e.title, e.artist);
+        fetchMeaning(e.title, e.artist);
+
+      case PlaybackTickEvent e:
+        playbackPosition.value = e.position;
+        final wasPlaying = isPlaying.value;
+        isPlaying.value = e.isPlaying;
+        if (likeStatus.value != e.likeStatus) likeStatus.value = e.likeStatus;
+        if (isShuffle.value != e.isShuffle) isShuffle.value = e.isShuffle;
+        if (repeatMode.value != e.repeatMode) repeatMode.value = e.repeatMode;
+
+        if (currentSong.value != null) {
+          final songWasPlaying = currentSong.value!.isPlaying;
+          final prevPos = currentSong.value!.position;
+          currentSong.value!.position = e.position;
+          currentSong.value!.isPlaying = e.isPlaying;
+          if (e.duration > 0) currentSong.value!.duration = e.duration;
+
+          final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+          final timeSinceUpdate = nowSec - _lastDiscordUpdateEpoch;
+          final posJump = (e.position - prevPos).abs() > 2.5;
+
+          // Si pasó de reproducir a pausado: avisar a Discord de inmediato para que limpie la presencia
+          if (songWasPlaying && !e.isPlaying) {
+            _lastDiscordUpdateEpoch = nowSec;
+            discord.updatePresence(
+              title: currentSong.value!.title,
+              artist: currentSong.value!.artist,
+              album: currentSong.value!.album,
+              coverUrl: currentSong.value!.coverUrl,
+              position: e.position,
+              duration: currentSong.value!.duration,
+              isPlaying: false,
+            );
+          } else if (e.isPlaying) {
+            // Solo si REALMENTE se está reproduciendo: re-asertar al reanudar, seek manual o heartbeat de 5s
+            if (!songWasPlaying || posJump || timeSinceUpdate >= 5) {
+              _lastDiscordUpdateEpoch = nowSec;
+              discord.updatePresence(
+                title: currentSong.value!.title,
+                artist: currentSong.value!.artist,
+                album: currentSong.value!.album,
+                coverUrl: currentSong.value!.coverUrl,
+                position: e.position,
+                duration: currentSong.value!.duration,
+                isPlaying: true,
+              );
+            }
+          }
+        }
+
+        if (wasPlaying != e.isPlaying) {
+          tray.updateContextMenu();
+        }
+
+      case PlayerIdleEvent():
+        break;
+    }
+  }
+
+  void fetchLyrics(String title, String artist) {
+    if (title.isEmpty || _isDisposed) return;
+    final reqId = ++_lyricsReqId;
+    isLoadingLyrics.value = true;
+
+    lyrics.getLyrics(title, artist).then((res) {
+      if (_isDisposed || reqId != _lyricsReqId) return;
+      final song = currentSong.value;
+      if (song != null && song.title == title && song.artist == artist) {
+        isLoadingLyrics.value = false;
+        currentSong.value = song.copyWith(
+          syncedLyrics: res['synced'] ?? '',
+          plainLyrics: res['plain'] ?? '',
+        );
+      }
+    }).catchError((_) {
+      if (_isDisposed || reqId != _lyricsReqId) return;
+      isLoadingLyrics.value = false;
+    });
+  }
+
+  void fetchMeaning(String title, String artist) {
+    if (title.isEmpty || _isDisposed) return;
+    final reqId = ++_meaningReqId;
+    isLoadingMeaning.value = true;
+    currentMeaning.value = null;
+
+    meaningService.getMeaning(title, artist).then((meaning) {
+      if (_isDisposed || reqId != _meaningReqId) return;
+      final song = currentSong.value;
+      if (song != null && song.title == title && song.artist == artist) {
+        isLoadingMeaning.value = false;
+        currentMeaning.value = meaning;
+      }
+    }).catchError((_) {
+      if (_isDisposed || reqId != _meaningReqId) return;
+      isLoadingMeaning.value = false;
+    });
+  }
+
+  void togglePlayPause() {
+    webview.executeScript(YTMBridge.togglePlayPauseScript);
+  }
+
+  void nextTrack() {
+    webview.executeScript(YTMBridge.nextTrackScript);
+  }
+
+  void previousTrack() {
+    webview.executeScript(YTMBridge.previousTrackScript);
+  }
+
+  void seekTo(Duration timestamp) {
+    final seconds = timestamp.inMilliseconds / 1000.0;
+    if (!seconds.isFinite || seconds < 0) return;
+    webview.executeScript('(function() { const v = document.querySelector("video"); if (v) v.currentTime = $seconds; })();');
+  }
+
+  void toggleAudioOnly() {
+    final next = !audioOnlyMode.value;
+    audioOnlyMode.value = next;
+    webview.executeScript('(${YTMBridge.setVideoVisibleScript})(${!next})');
+  }
+
+  void toggleKaraoke() {
+    final next = !showKaraoke.value;
+    showKaraoke.value = next;
+    if (next && currentSong.value != null && currentSong.value!.lyrics.isEmpty) {
+      fetchLyrics(currentSong.value!.title, currentSong.value!.artist);
+    }
+  }
+
+  void toggleDiscordRpc() {
+    final next = !discord.isEnabled;
+    discord.setEnabled(next);
+    discordEnabled.value = next && discord.isConnected;
+
+    if (next && discord.isConnected && currentSong.value != null) {
+      final s = currentSong.value!;
+      discord.updatePresence(
+        title: s.title,
+        artist: s.artist,
+        album: s.album,
+        coverUrl: s.coverUrl,
+        position: playbackPosition.value,
+        duration: s.duration,
+        isPlaying: isPlaying.value,
+      );
+    }
+  }
+
+  void toggleLike() {
+    webview.executeScript(YTMBridge.toggleLikeScript);
+  }
+
+  void toggleDislike() {
+    webview.executeScript(YTMBridge.toggleDislikeScript);
+  }
+
+  void toggleShuffle() {
+    webview.executeScript(YTMBridge.toggleShuffleScript);
+  }
+
+  void toggleRepeat() {
+    webview.executeScript(YTMBridge.toggleRepeatScript);
+  }
+
+  void setKaraokeTab(int index) {
+    karaokeTab.value = index;
+    if (index == 1 && currentMeaning.value == null && currentSong.value != null) {
+      fetchMeaning(currentSong.value!.title, currentSong.value!.artist);
+    }
+  }
+
+  Future<void> exitGracefully() async {
+    if (_isExiting) return;
+    _isExiting = true;
+    if (Platform.isWindows) {
+      // 1. Ocultar la ventana inmediatamente para evitar "Not Responding" visual.
+      try {
+        await windowManager.hide();
+      } catch (_) {}
+      // 2. Silenciar y pausar audio/video sin bloquear indefinidamente.
+      if (isWebviewReady.value) {
+        try {
+          await webview
+              .executeScript(
+                '(function(){document.querySelectorAll("video,audio").forEach(function(el){el.muted=true;el.pause();});})();',
+              )
+              .timeout(const Duration(milliseconds: 250));
+        } catch (_) {}
+      }
+      // 3. Limpiar presencia de Discord y quitar icono de la bandeja (sin bloquear en Discord_Shutdown).
+      discord.clear();
+      tray.dispose();
+      // 4. Terminar el proceso inmediatamente para evitar deadlocks COM/Discord_Shutdown en el hilo UI.
+      exit(0);
+    }
+    dispose();
+  }
+
+  bool _isExiting = false;
+
+  void dispose() {
+    if (_isDisposed) return;
+    _isDisposed = true;
+    tray.dispose();
+    mediaKeys.dispose();
+    lyrics.dispose();
+    meaningService.dispose();
+    discord.dispose();
+    if (!_isExiting && isWebviewReady.value) {
+      try {
+        webview.dispose();
+      } catch (_) {}
+    }
+    isWebviewReady.dispose();
+    currentSong.dispose();
+    currentMeaning.dispose();
+    playbackPosition.dispose();
+    isPlaying.dispose();
+    showKaraoke.dispose();
+    audioOnlyMode.dispose();
+    isLoadingLyrics.dispose();
+    isLoadingMeaning.dispose();
+    discordEnabled.dispose();
+    likeStatus.dispose();
+    isShuffle.dispose();
+    repeatMode.dispose();
+    karaokeTab.dispose();
+  }
+}

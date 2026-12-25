@@ -1,0 +1,131 @@
+import 'dart:io';
+import 'package:path/path.dart' as p;
+import 'package:tray_manager/tray_manager.dart';
+import 'package:window_manager/window_manager.dart';
+
+import '../controllers/player_controller.dart';
+
+/// Servicio de Bandeja del Sistema (System Tray) y Gestión de Ventana.
+/// Permite minimizar a la bandeja al cerrar, restaurar la app y controlar música desde el tray.
+class TrayService with TrayListener, WindowListener {
+  final PlayerController controller;
+  bool _isInitialized = false;
+  Future<void> Function()? onCloseRequested;
+
+  TrayService({required this.controller});
+
+  Future<void> initialize() async {
+    if (!Platform.isWindows) return;
+
+    try {
+      await windowManager.ensureInitialized();
+      windowManager.addListener(this);
+      await windowManager.setPreventClose(true); // Clic en 'X' minimiza a tray en vez de matar el proceso
+
+      trayManager.addListener(this);
+
+      // Icono de la bandeja: resolución nativa .ico
+      final exeDir = p.dirname(Platform.resolvedExecutable);
+      final icoPath = p.join(exeDir, 'data', 'flutter_assets', 'assets', 'app_icon.ico');
+      final fallbackIco = File(icoPath).existsSync() ? icoPath : 'assets/app_icon.ico';
+
+      await trayManager.setIcon(fallbackIco);
+      await trayManager.setToolTip('YouTube Music Desktop');
+
+      await updateContextMenu();
+      _isInitialized = true;
+    } catch (_) {}
+  }
+
+  Future<void> updateContextMenu() async {
+    final song = controller.currentSong.value;
+    final isPlaying = controller.isPlaying.value;
+
+    final songLabel = song != null ? '${song.title} - ${song.artist}' : 'YouTube Music';
+
+    final menu = Menu(
+      items: [
+        MenuItem(
+          key: 'info',
+          label: songLabel.length > 40 ? '${songLabel.substring(0, 37)}...' : songLabel,
+          disabled: true,
+        ),
+        MenuItem.separator(),
+        MenuItem(
+          key: 'play_pause',
+          label: isPlaying ? 'Pause' : 'Play',
+        ),
+        MenuItem(
+          key: 'next',
+          label: 'Next track',
+        ),
+        MenuItem(
+          key: 'prev',
+          label: 'Previous track',
+        ),
+        MenuItem.separator(),
+        MenuItem(
+          key: 'show',
+          label: 'Show player',
+        ),
+        MenuItem(
+          key: 'exit',
+          label: 'Exit completely',
+        ),
+      ],
+    );
+
+    await trayManager.setContextMenu(menu);
+  }
+
+  @override
+  void onTrayIconMouseDown() {
+    // Clic izquierdo: restaurar y traer al frente
+    windowManager.show();
+    windowManager.focus();
+  }
+
+  @override
+  void onTrayIconRightMouseDown() {
+    // Clic derecho: desplegar menú interactivo
+    trayManager.popUpContextMenu();
+  }
+
+  @override
+  void onTrayMenuItemClick(MenuItem menuItem) {
+    switch (menuItem.key) {
+      case 'play_pause':
+        controller.togglePlayPause();
+        break;
+      case 'next':
+        controller.nextTrack();
+        break;
+      case 'prev':
+        controller.previousTrack();
+        break;
+      case 'show':
+        windowManager.show();
+        windowManager.focus();
+        break;
+      case 'exit':
+        controller.exitGracefully();
+        break;
+    }
+  }
+
+  @override
+  void onWindowClose() async {
+    if (onCloseRequested != null) {
+      await onCloseRequested!();
+    } else {
+      await windowManager.hide();
+    }
+  }
+
+  void dispose() {
+    if (!_isInitialized) return;
+    trayManager.removeListener(this);
+    windowManager.removeListener(this);
+    trayManager.destroy();
+  }
+}

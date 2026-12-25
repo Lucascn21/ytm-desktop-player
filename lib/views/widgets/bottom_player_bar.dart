@@ -1,0 +1,142 @@
+import 'package:flutter/material.dart';
+import '../../controllers/player_controller.dart';
+import '../../models/song_info.dart';
+import 'playback_action_controls.dart';
+import 'player_like_button.dart';
+import 'player_progress_bar.dart';
+
+/// Barra inferior de control de reproducción estilo Spotify/YouTube Music adaptativa.
+class BottomPlayerBar extends StatelessWidget {
+  final PlayerController controller;
+  final SongInfo song;
+
+  const BottomPlayerBar({super.key, required this.controller, required this.song});
+
+  Widget _buildCoverAndTitle({bool compact = false}) {
+    return Row(
+      mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: Image.network(
+            song.coverUrl,
+            width: compact ? 38 : 48,
+            height: compact ? 38 : 48,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => Container(width: 40, height: 40, color: Colors.white10),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      song.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  PlayerLikeButton(controller: controller),
+                ],
+              ),
+              Text(
+                song.artist,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.6)),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMobileLayout() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        PlayerProgressBar(controller: controller, maxDuration: song.duration),
+        Row(
+          children: [
+            Expanded(child: _buildCoverAndTitle(compact: true)),
+            IconButton(
+              icon: const Icon(Icons.skip_previous_rounded, color: Colors.white70, size: 22),
+              onPressed: controller.previousTrack,
+            ),
+            ValueListenableBuilder<bool>(
+              valueListenable: controller.isPlaying,
+              builder: (context, playing, _) => IconButton(
+                icon: Icon(playing ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded,
+                    color: Colors.white, size: 30),
+                onPressed: controller.togglePlayPause,
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.skip_next_rounded, color: Colors.white70, size: 22),
+              onPressed: controller.nextTrack,
+            ),
+            IconButton(
+              icon: const Icon(Icons.open_in_browser_rounded, color: Colors.white60, size: 20),
+              onPressed: controller.toggleKaraoke,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDesktopLayout() {
+    return Row(
+      children: [
+        SizedBox(width: 250, child: _buildCoverAndTitle()),
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              PlaybackActionControls(controller: controller),
+              PlayerProgressBar(controller: controller, maxDuration: song.duration),
+            ],
+          ),
+        ),
+        SizedBox(
+          width: 180,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              IconButton(
+                tooltip: 'Back to web player',
+                icon: const Icon(Icons.open_in_browser_rounded, color: Colors.white70, size: 20),
+                onPressed: controller.toggleKaraoke,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFF14151A),
+        border: Border(top: BorderSide(color: Colors.white.withValues(alpha: 0.06), width: 1)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return constraints.maxWidth < 650 ? _buildMobileLayout() : SizedBox(height: 72, child: _buildDesktopLayout());
+        },
+      ),
+    );
+  }
+}

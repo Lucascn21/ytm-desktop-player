@@ -1,0 +1,119 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import '../../../models/song_meaning.dart';
+
+/// Tarjeta de géneros, métricas de visitas y conexiones musicales (samples y remixes).
+class SongConnectionsCard extends StatelessWidget {
+  final SongMeaning meaning;
+
+  const SongConnectionsCard({super.key, required this.meaning});
+
+  static bool isAllowedExternalUrl(String url) {
+    final uri = Uri.tryParse(url.trim());
+    if (uri == null || uri.scheme != 'https') return false;
+    final host = uri.host.toLowerCase();
+    return host == 'genius.com' || host == 'www.genius.com';
+  }
+
+  void _openGeniusUrl(String url) {
+    if (!isAllowedExternalUrl(url)) return;
+    final safeUri = Uri.parse(url.trim());
+    try {
+      if (Platform.isWindows) {
+        Process.run('explorer.exe', [safeUri.toString()]);
+      }
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasGenres = meaning.genres.isNotEmpty;
+    final hasSamples = meaning.samples.isNotEmpty || meaning.sampledIn.isNotEmpty;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFF16171E).withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (hasGenres) ...[
+            const Text(
+              'Genres & Tags',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final g in meaning.genres)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.06),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                    ),
+                    child: Text(
+                      g,
+                      style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.8)),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+          ],
+          if (hasSamples) ...[
+            const Text(
+              'Musical Connections',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+            ),
+            const SizedBox(height: 8),
+            for (final s in meaning.samples)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text('• Samples: $s', style: const TextStyle(fontSize: 12, color: Colors.white60)),
+              ),
+            for (final s in meaning.sampledIn)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text('• Sampled in: $s', style: const TextStyle(fontSize: 12, color: Colors.white60)),
+              ),
+            const SizedBox(height: 16),
+          ],
+          Row(
+            children: [
+              if (meaning.pageviews > 0)
+                Row(
+                  children: [
+                    Icon(Icons.visibility_outlined, size: 14, color: Colors.white.withValues(alpha: 0.45)),
+                    const SizedBox(width: 5),
+                    Text(
+                      '${meaning.pageviews} views on Genius',
+                      style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.45)),
+                    ),
+                  ],
+                ),
+              const Spacer(),
+              if (meaning.geniusUrl.isNotEmpty)
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFFFCC00),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  ),
+                  onPressed: () => _openGeniusUrl(meaning.geniusUrl),
+                  icon: const Icon(Icons.open_in_new_rounded, size: 14),
+                  label: const Text('View on Genius', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
