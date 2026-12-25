@@ -11,10 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Native Win32 single-instance mutex (`Local\YTMDesktopPlayer_SingleInstance_Mutex`) that restores and focuses the existing window instead of spawning duplicate instances.
 - Capture-phase Spacebar play/pause shortcut in both WebView2 (`YTMBridge`) and Flutter (`MainScreen`), excluding search/text inputs.
 - Cursor-tracked wheel routing in `YTMBridge` (`elementsFromPoint`) to work around `webview_windows` sending wheel events with `point = (0, 0)`.
-- Hardened GitHub Actions CI workflow (`.github/workflows/ci.yml`), MIT `LICENSE`, and `discord_client_id.example.txt`.
+- Hardened GitHub Actions CI workflow (`.github/workflows/ci.yml`) and MIT `LICENSE`.
 
 ### Changed
-- Made Discord Rich Presence fully opt-in and agnostic (no hardcoded personal Application ID). Reads `DISCORD_CLIENT_ID` from `--dart-define`, environment variable, or `discord_client_id.txt` next to the executable.
 - Replaced spoofed browser `User-Agent` headers in `LyricsService` and `GeniusMeaningService` with an honest client `User-Agent`.
 - Removed `android:usesCleartextTraffic="true"` from `AndroidManifest.xml` and set app label to `YTM Desktop Player`.
 
@@ -24,4 +23,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added defensive null check in Win32 `WM_FONTCHANGE` handler (`flutter_window.cpp`).
 
 ## [1.0.0] - 2026-10-25
-- Initial Flutter desktop & Android release with WebView playback, floating island pill, synced lyrics (LRCLIB), song meaning view (Genius), global media keys, system tray, and optional Discord RPC.
+- Initial Flutter desktop & Android release with WebView playback, floating island pill, synced lyrics (LRCLIB), song meaning view (Genius), global media keys, system tray, and Discord Rich Presence.

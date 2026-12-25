@@ -1,5 +1,0 @@
-# Copy this file to `discord_client_id.txt` next to `ytm_desktop_player.exe`
-# and replace the line below with your own Discord Application ID (numeric).
-# You can also set the `DISCORD_CLIENT_ID` environment variable or pass
-# `--dart-define=DISCORD_CLIENT_ID=YOUR_APP_ID` at build time.
-YOUR_DISCORD_APPLICATION_ID_HERE
