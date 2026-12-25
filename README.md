@@ -47,4 +47,4 @@ Requires the Microsoft Edge WebView2 Runtime (preinstalled on Windows 11 and mos
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Released under the [PolyForm Noncommercial License 1.0.0](LICENSE) — free for personal and noncommercial use; commercial use is not permitted.

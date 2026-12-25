@@ -11,9 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Native Win32 single-instance mutex (`Local\YTMDesktopPlayer_SingleInstance_Mutex`) that restores and focuses the existing window instead of spawning duplicate instances.
 - Capture-phase Spacebar play/pause shortcut in both WebView2 (`YTMBridge`) and Flutter (`MainScreen`), excluding search/text inputs.
 - Cursor-tracked wheel routing in `YTMBridge` (`elementsFromPoint`) to work around `webview_windows` sending wheel events with `point = (0, 0)`.
-- Hardened GitHub Actions CI workflow (`.github/workflows/ci.yml`) and MIT `LICENSE`.
+- Hardened GitHub Actions CI workflow (`.github/workflows/ci.yml`) and `LICENSE`.
 
 ### Changed
+- Changed project license from MIT to PolyForm Noncommercial License 1.0.0.
 - Replaced spoofed browser `User-Agent` headers in `LyricsService` and `GeniusMeaningService` with an honest client `User-Agent`.
 - Removed `android:usesCleartextTraffic="true"` from `AndroidManifest.xml` and set app label to `YTM Desktop Player`.
 

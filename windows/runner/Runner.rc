@@ -90,7 +90,7 @@ BEGIN
             VALUE "FileDescription", "YTM Desktop Player" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "ytm_desktop_player" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 YTM Desktop Player Contributors (MIT License)" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Lucascn21 (PolyForm Noncommercial 1.0.0)" "\0"
             VALUE "OriginalFilename", "ytm_desktop_player.exe" "\0"
             VALUE "ProductName", "YTM Desktop Player" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
