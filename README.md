@@ -2,7 +2,7 @@
 
 An unofficial, lightweight **YouTube Music** desktop player for Windows (with an Android build), featuring synchronized lyrics, song context, global media keys, system tray support, and Discord Rich Presence.
 
-> **Disclaimer:** This project is an independent, unofficial client and is **not** affiliated with, endorsed by, or sponsored by Google LLC, YouTube, Discord, Genius, or LRCLIB. All trademarks belong to their respective owners.
+> **Disclaimer:** This project is an independent, unofficial client and is **not** affiliated with, endorsed by, or sponsored by Google LLC, YouTube, Discord, Genius, or LRCLIB. All trademarks, album artwork, song titles, and lyrics shown in screenshots belong to their respective owners and are displayed solely for demonstration purposes.
 
 ## Download
 
@@ -14,18 +14,15 @@ Requires the Microsoft Edge WebView2 Runtime (preinstalled on Windows 11 and mos
 
 <p align="center">
   <img src="docs/screenshots/lyrics.png" alt="Synchronized lyrics view" width="100%">
+  <br>
+  <sub>Synchronized lyrics view</sub>
 </p>
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/story.png" alt="Song story, credits and artist bio" width="100%"></td>
-    <td width="50%"><img src="docs/screenshots/home.png" alt="YouTube Music home with the floating pill" width="100%"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Song story, credits and artist bio</sub></td>
-    <td align="center"><sub>YouTube Music with the floating pill</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/screenshots/story.png" alt="Song story, credits and artist bio" width="100%">
+  <br>
+  <sub>Song story, credits and artist bio</sub>
+</p>
 
 <table>
   <tr>
