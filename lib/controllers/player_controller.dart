@@ -41,10 +41,10 @@ class PlayerController {
   final ValueNotifier<double> volume = ValueNotifier<double>(1.0);
   final ValueNotifier<bool> isMuted = ValueNotifier<bool>(false);
   final ValueNotifier<int> karaokeTab = ValueNotifier<int>(0); // 0: Letras, 1: Significado
-  int _lastDiscordUpdateEpoch = 0;
   int _lastVolumeSetMs = 0;
   int _lyricsReqId = 0;
   int _meaningReqId = 0;
+  Timer? _lyricsDebounce;
   bool _isDisposed = false;
 
   /// Extrae el primer ID numérico válido (17-20 dígitos) ignorando comentarios `#` y líneas vacías.
@@ -80,6 +80,11 @@ class PlayerController {
       }
     } catch (_) {}
 
+    discord.onConnectionChanged = (connected) {
+      if (!_isDisposed) {
+        discordEnabled.value = connected && discord.isEnabled;
+      }
+    };
     if (clientId.isNotEmpty) {
       discord.initialize(clientId);
     }
@@ -133,7 +138,6 @@ class PlayerController {
         repeatMode.value = e.repeatMode;
         _syncVolumeFromEvent(e.volume, e.isMuted);
         if (e.isPlaying) {
-          _lastDiscordUpdateEpoch = DateTime.now().millisecondsSinceEpoch ~/ 1000;
           discord.updatePresence(
             title: e.title,
             artist: e.artist,
@@ -147,9 +151,12 @@ class PlayerController {
           discord.clear();
         }
 
+        currentMeaning.value = null;
         tray.updateContextMenu();
-        fetchLyrics(e.title, e.artist);
-        fetchMeaning(e.title, e.artist);
+        _scheduleLyricsFetch(e.title, e.artist);
+        if (showKaraoke.value && karaokeTab.value == 1) {
+          fetchMeaning(e.title, e.artist);
+        }
 
       case PlaybackTickEvent e:
         playbackPosition.value = e.position;
@@ -172,13 +179,10 @@ class PlayerController {
           }
 
           final activeSong = currentSong.value!;
-          final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-          final timeSinceUpdate = nowSec - _lastDiscordUpdateEpoch;
           final posJump = (e.position - prevPos).abs() > 2.5;
 
-          // Si pasó de reproducir a pausado: avisar a Discord de inmediato para que limpie la presencia
+          // Update Discord only on meaningful state transitions (pause, resume, seek) to respect rate limits.
           if (songWasPlaying && !e.isPlaying) {
-            _lastDiscordUpdateEpoch = nowSec;
             discord.updatePresence(
               title: activeSong.title,
               artist: activeSong.artist,
@@ -188,20 +192,16 @@ class PlayerController {
               duration: activeSong.duration,
               isPlaying: false,
             );
-          } else if (e.isPlaying) {
-            // Solo si REALMENTE se está reproduciendo: re-asertar al reanudar, seek manual o heartbeat de 5s
-            if (!songWasPlaying || posJump || timeSinceUpdate >= 5) {
-              _lastDiscordUpdateEpoch = nowSec;
-              discord.updatePresence(
-                title: activeSong.title,
-                artist: activeSong.artist,
-                album: activeSong.album,
-                coverUrl: activeSong.coverUrl,
-                position: e.position,
-                duration: activeSong.duration,
-                isPlaying: true,
-              );
-            }
+          } else if (e.isPlaying && (!songWasPlaying || posJump)) {
+            discord.updatePresence(
+              title: activeSong.title,
+              artist: activeSong.artist,
+              album: activeSong.album,
+              coverUrl: activeSong.coverUrl,
+              position: e.position,
+              duration: activeSong.duration,
+              isPlaying: true,
+            );
           }
         }
 
@@ -212,6 +212,13 @@ class PlayerController {
       case PlayerIdleEvent():
         break;
     }
+  }
+
+  void _scheduleLyricsFetch(String title, String artist) {
+    _lyricsDebounce?.cancel();
+    _lyricsDebounce = Timer(const Duration(milliseconds: 350), () {
+      if (!_isDisposed) fetchLyrics(title, artist);
+    });
   }
 
   void fetchLyrics(String title, String artist) {
@@ -387,6 +394,7 @@ class PlayerController {
   void dispose() {
     if (_isDisposed) return;
     _isDisposed = true;
+    _lyricsDebounce?.cancel();
     tray.dispose();
     mediaKeys.dispose();
     lyrics.dispose();
