@@ -5,6 +5,31 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ytm_desktop_player/services/discord_ipc_client.dart';
 import 'package:ytm_desktop_player/services/discord_service.dart';
 
+class _FakeIpcClient extends DiscordIpcClient {
+  bool connected = true;
+  final List<Map<String, dynamic>?> activities = [];
+
+  @override
+  bool get isConnected => connected;
+
+  @override
+  Future<bool> connect(String clientId) async {
+    connected = true;
+    return true;
+  }
+
+  @override
+  Future<bool> setActivity(Map<String, dynamic>? activity) async {
+    activities.add(activity);
+    return true;
+  }
+
+  @override
+  Future<void> close() async {
+    connected = false;
+  }
+}
+
 void main() {
   group('DiscordIpcClient framing', () {
     test('encodes little-endian opcode, length, and UTF-8 JSON payload', () {
@@ -89,6 +114,44 @@ void main() {
       ]);
       expect(DiscordService.isValidYtmTrackUrl('https://evil.com/watch?v=dQw4w9WgXcQ'), isFalse);
       expect(DiscordService.isValidGeniusUrl('https://user:pass@genius.com/test'), isFalse);
+    });
+  });
+
+  group('DiscordService duration resync', () {
+    test('re-sends presence when real track duration arrives after stale track_change duration', () async {
+      final ipc = _FakeIpcClient();
+      final service = DiscordService(ipc: ipc);
+      service.initialize('123456789012345678');
+
+      // Initial track_change carries stale duration (405s from previous track).
+      service.updatePresence(
+        title: 'In My Room',
+        artist: 'Julia Wolf',
+        album: 'In My Room',
+        coverUrl: 'https://lh3.googleusercontent.com/cover.jpg',
+        position: 0,
+        duration: 405,
+        isPlaying: true,
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(ipc.activities.length, 1);
+
+      // Next playback_tick delivers the real track duration (164s).
+      service.updatePresence(
+        title: 'In My Room',
+        artist: 'Julia Wolf',
+        album: 'In My Room',
+        coverUrl: 'https://lh3.googleusercontent.com/cover.jpg',
+        position: 1,
+        duration: 164,
+        isPlaying: true,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(ipc.activities.length, 2);
+
+      final ts = ipc.activities.last!['timestamps'] as Map<String, dynamic>;
+      expect((ts['end'] as int) - (ts['start'] as int), 164);
+      service.dispose();
     });
   });
 }

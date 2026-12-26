@@ -185,7 +185,7 @@ class PlayerController {
           final activeSong = currentSong.value!;
           final posJump = (e.position - prevPos).abs() > 2.5;
 
-          // Update Discord only on meaningful state transitions (pause, resume, seek) to respect rate limits.
+          // Update Discord on meaningful state transitions (pause, resume, seek, or corrected duration).
           if (songWasPlaying && !e.isPlaying) {
             discord.updatePresence(
               title: activeSong.title,
@@ -198,7 +198,7 @@ class PlayerController {
               duration: activeSong.duration,
               isPlaying: false,
             );
-          } else if (e.isPlaying && (!songWasPlaying || posJump)) {
+          } else if (e.isPlaying && (!songWasPlaying || posJump || durationChanged)) {
             discord.updatePresence(
               title: activeSong.title,
               artist: activeSong.artist,

@@ -198,7 +198,10 @@ class DiscordService {
 
     final trackChanged = trackId != _currentTrackId;
     final positionJumped = (position - _lastKnownPosition).abs() > 2.5;
-    if (!force && !trackChanged && !positionJumped && _currentStartEpoch > 0 && _ipc.isConnected) {
+    final expectedDuration = duration > 0 ? duration.round() : 0;
+    final currentDuration = _currentEndEpoch > _currentStartEpoch ? (_currentEndEpoch - _currentStartEpoch) : 0;
+    final durationChanged = expectedDuration > 0 && (expectedDuration - currentDuration).abs() > 2;
+    if (!force && !trackChanged && !positionJumped && !durationChanged && _currentStartEpoch > 0 && _ipc.isConnected) {
       _lastKnownPosition = position;
       return;
     }
