@@ -10,12 +10,14 @@ class WindowBounds {
   final double? y;
   final double width;
   final double height;
+  final bool isMaximized;
 
   const WindowBounds({
     this.x,
     this.y,
     required this.width,
     required this.height,
+    this.isMaximized = false,
   });
 
   bool get isValid =>
@@ -26,11 +28,28 @@ class WindowBounds {
       (x == null || x!.isFinite) &&
       (y == null || y!.isFinite);
 
+  WindowBounds copyWith({
+    double? x,
+    double? y,
+    double? width,
+    double? height,
+    bool? isMaximized,
+  }) {
+    return WindowBounds(
+      x: x ?? this.x,
+      y: y ?? this.y,
+      width: width ?? this.width,
+      height: height ?? this.height,
+      isMaximized: isMaximized ?? this.isMaximized,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
         if (x != null) 'x': x,
         if (y != null) 'y': y,
         'width': width,
         'height': height,
+        if (isMaximized) 'maximized': true,
       };
 }
 
@@ -62,7 +81,14 @@ class FileWindowBoundsStore {
       if (w is! num || h is! num) return null;
       final x = win['x'] is num ? (win['x'] as num).toDouble() : null;
       final y = win['y'] is num ? (win['y'] as num).toDouble() : null;
-      final bounds = WindowBounds(x: x, y: y, width: w.toDouble(), height: h.toDouble());
+      final isMaximized = win['maximized'] == true;
+      final bounds = WindowBounds(
+        x: x,
+        y: y,
+        width: w.toDouble(),
+        height: h.toDouble(),
+        isMaximized: isMaximized,
+      );
       return bounds.isValid ? bounds : null;
     } catch (_) {
       return null;
@@ -79,16 +105,46 @@ class FileWindowBoundsStore {
     }
   }
 
-  Future<void> save(Rect rect) async {
+  Future<void> save(Rect rect, {bool isMaximized = false}) async {
     final bounds = WindowBounds(
       x: rect.left,
       y: rect.top,
       width: rect.width,
       height: rect.height,
+      isMaximized: isMaximized,
     );
     if (!bounds.isValid) return;
+    await saveBounds(bounds);
+  }
 
-    try {
+  /// Updates only the `maximized` flag while keeping the last saved normal rect.
+  Future<void> saveMaximized({bool fallbackIfMissing = true}) async {
+    final existing = await load();
+    if (existing != null) {
+      await saveBounds(existing.copyWith(isMaximized: true));
+    } else if (fallbackIfMissing) {
+      await saveBounds(
+        const WindowBounds(width: 1280, height: 720, isMaximized: true),
+      );
+    }
+  }
+
+  /// Serialized per-file write queues preventing concurrent read-modify-write races.
+  static final Map<String, Future<void>> _writeQueues = {};
+  static int _tmpCounter = 0;
+
+  /// Runs [action] strictly after any pending write to the same [filePath].
+  static Future<void> runSerialized(String filePath, Future<void> Function() action) {
+    final key = p.normalize(filePath).toLowerCase();
+    final previous = _writeQueues[key] ?? Future<void>.value();
+    final next = previous.catchError((_) {}).then((_) => action());
+    _writeQueues[key] = next;
+    return next;
+  }
+
+  /// Atomically updates a single top-level [jsonKey] in `ui_state.json`.
+  static Future<void> writeJsonKey(String filePath, String jsonKey, Object value) {
+    return runSerialized(filePath, () async {
       final file = File(filePath);
       await file.parent.create(recursive: true);
 
@@ -102,10 +158,34 @@ class FileWindowBoundsStore {
         } catch (_) {}
       }
 
-      payload['window'] = bounds.toJson();
-      final tmpFile = File('$filePath.win.tmp');
+      payload[jsonKey] = value;
+      final stamp = '${DateTime.now().microsecondsSinceEpoch}_${_tmpCounter++}';
+      final tmpFile = File('$filePath.$stamp.tmp');
       await tmpFile.writeAsString(jsonEncode(payload), flush: true);
       await tmpFile.rename(filePath);
+    });
+  }
+
+  /// Returns a [Rect] if [bounds] has a reachable region on any display in [displayRects],
+  /// or `null` if the saved coordinates are off-screen (e.g. disconnected monitor).
+  static Rect? resolveVisibleRect(WindowBounds bounds, List<Rect> displayRects) {
+    if (bounds.x == null || bounds.y == null) return null;
+    final candidate = Rect.fromLTWH(bounds.x!, bounds.y!, bounds.width, bounds.height);
+    if (displayRects.isEmpty) return candidate;
+    for (final display in displayRects) {
+      final overlap = candidate.intersect(display);
+      if (overlap.width >= 100 && overlap.height >= 80) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
+  Future<void> saveBounds(WindowBounds bounds) async {
+    if (!bounds.isValid) return;
+
+    try {
+      await writeJsonKey(filePath, 'window', bounds.toJson());
     } catch (_) {
       // Never crash the app if disk storage is unavailable.
     }

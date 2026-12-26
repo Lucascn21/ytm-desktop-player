@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../controllers/player_controller.dart';
 import '../theme/app_theme.dart';
+import 'discord_status_button.dart';
 import 'pill_contextual_tabs.dart';
 
 /// Píldora flotante dinámica y unificada con glassmorphism.
@@ -9,44 +10,6 @@ class FloatingIslandPill extends StatelessWidget {
   final PlayerController controller;
 
   const FloatingIslandPill({super.key, required this.controller});
-
-  Widget _buildDiscordButton() {
-    return ValueListenableBuilder<bool>(
-      valueListenable: controller.discordEnabled,
-      builder: (context, isEnabled, _) => InkWell(
-        onTap: controller.toggleDiscordRpc,
-        borderRadius: BorderRadius.circular(20),
-        child: Tooltip(
-          message: isEnabled ? 'Discord RPC Active' : 'Discord RPC Disabled',
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.discord_rounded,
-                  size: 16,
-                  color: isEnabled
-                      ? AppColors.discordBlurple
-                      : Colors.white.withValues(alpha: AppColors.iconInactiveAlpha),
-                ),
-                const SizedBox(width: 5),
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isEnabled
-                        ? AppColors.discordOnline
-                        : Colors.white.withValues(alpha: AppColors.iconSubtleAlpha),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 
   Widget _buildEcoModeButton() {
     return ValueListenableBuilder<bool>(
@@ -104,7 +67,7 @@ class FloatingIslandPill extends StatelessWidget {
               ),
             ),
           ),
-          _buildDiscordButton(),
+          DiscordStatusButton(controller: controller),
           Container(width: 1, height: 14, margin: const EdgeInsets.symmetric(horizontal: 4), color: Colors.white12),
           _buildEcoModeButton(),
           Container(width: 1, height: 14, margin: const EdgeInsets.symmetric(horizontal: 6), color: Colors.white12),

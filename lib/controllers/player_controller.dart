@@ -41,6 +41,7 @@ class PlayerController {
   final ValueNotifier<bool> isLoadingLyrics = ValueNotifier<bool>(false);
   final ValueNotifier<bool> isLoadingMeaning = ValueNotifier<bool>(false);
   final ValueNotifier<bool> discordEnabled = ValueNotifier<bool>(true);
+  final ValueNotifier<DiscordStatus> discordStatus = ValueNotifier<DiscordStatus>(DiscordStatus.disabled);
   final ValueNotifier<String> likeStatus = ValueNotifier<String>('INDIFFERENT');
   final ValueNotifier<bool> isShuffle = ValueNotifier<bool>(false);
   final ValueNotifier<String> repeatMode = ValueNotifier<String>('NONE');
@@ -100,9 +101,16 @@ class PlayerController {
         discordEnabled.value = connected && discord.isEnabled;
       }
     };
+    discord.onStatusChanged = (status) {
+      if (!_isDisposed) {
+        discordStatus.value = status;
+        discordEnabled.value = status == DiscordStatus.connected;
+      }
+    };
     if (clientId.isNotEmpty) {
       discord.initialize(clientId);
     }
+    discordStatus.value = discord.status;
     discordEnabled.value = discord.isConnected && discord.isEnabled;
 
     // 2. Teclas multimedia globales y System Tray
@@ -373,8 +381,15 @@ class PlayerController {
   }
 
   void toggleDiscordRpc() {
+    // If enabled but waiting on Discord's pipe, retry immediately instead of disabling.
+    if (discord.isEnabled && !discord.isConnected) {
+      discord.reconnect();
+      return;
+    }
+
     final next = !discord.isEnabled;
     discord.setEnabled(next);
+    discordStatus.value = discord.status;
     discordEnabled.value = next && discord.isConnected;
 
     if (next && discord.isConnected && currentSong.value != null) {
@@ -450,6 +465,8 @@ class PlayerController {
     if (_isExiting) return;
     _isExiting = true;
     if (Platform.isWindows) {
+      // 0. Persistir tamaño/posición/maximizado antes de ocultar la ventana.
+      await tray.saveBoundsNow(force: true).timeout(const Duration(milliseconds: 300), onTimeout: () {});
       // 1. Ocultar la ventana inmediatamente para evitar "Not Responding" visual.
       try {
         await windowManager.hide();
@@ -464,8 +481,8 @@ class PlayerController {
               .timeout(const Duration(milliseconds: 250));
         } catch (_) {}
       }
-      // 3. Limpiar presencia de Discord y quitar icono de la bandeja (esperar destroy para evitar icono fantasma).
-      discord.clear();
+      // 3. Limpiar presencia de Discord, cerrar pipe IPC y quitar icono de la bandeja.
+      await discord.shutdown().timeout(const Duration(milliseconds: 300), onTimeout: () {});
       await tray.dispose().timeout(const Duration(milliseconds: 500), onTimeout: () {});
       // 4. Terminar el proceso inmediatamente para evitar deadlocks COM/Discord_Shutdown en el hilo UI.
       exit(0);
@@ -500,6 +517,7 @@ class PlayerController {
     isLoadingLyrics.dispose();
     isLoadingMeaning.dispose();
     discordEnabled.dispose();
+    discordStatus.dispose();
     likeStatus.dispose();
     isShuffle.dispose();
     repeatMode.dispose();

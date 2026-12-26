@@ -5,6 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'discord_ipc_client.dart';
 import 'track_utils.dart';
 
+/// High-level Discord RPC connection state for accurate UI feedback.
+enum DiscordStatus { disabled, connecting, waiting, connected }
+
 /// Pure-Dart Discord Rich Presence service speaking local IPC (`discord-ipc-0..9`).
 /// Supports `LISTENING` (type 2), `status_display_type`, and real progress bar timestamps (`start` + `end`).
 class DiscordService {
@@ -12,15 +15,19 @@ class DiscordService {
 
   final DiscordIpcClient _ipc;
   void Function(bool connected)? onConnectionChanged;
+  void Function(DiscordStatus status)? onStatusChanged;
   String _clientId = '';
   bool isConnected = false;
   bool isEnabled = true;
+  DiscordStatus status = DiscordStatus.disabled;
 
   String _currentTrackId = '';
   int _currentStartEpoch = 0;
   int _currentEndEpoch = 0;
   double _lastKnownPosition = 0;
   Timer? _clearDebounce;
+  Timer? _retryTimer;
+  int _retryAttempt = 0;
   bool _isDisposed = false;
   Future<void> _queue = Future<void>.value();
 
@@ -135,10 +142,61 @@ class DiscordService {
     return activity;
   }
 
+  void _setStatus(DiscordStatus next) {
+    if (status == next) return;
+    status = next;
+    onStatusChanged?.call(next);
+  }
+
   void _setConnected(bool value) {
-    if (isConnected == value) return;
+    if (value) {
+      _retryTimer?.cancel();
+      _retryAttempt = 0;
+    }
+    final changed = isConnected != value;
     isConnected = value;
-    onConnectionChanged?.call(value);
+    if (value) {
+      _setStatus(DiscordStatus.connected);
+    } else if (!isEnabled || _clientId.isEmpty) {
+      _setStatus(DiscordStatus.disabled);
+    } else {
+      _setStatus(DiscordStatus.waiting);
+    }
+    if (changed) {
+      onConnectionChanged?.call(value);
+    }
+  }
+
+  void _scheduleReconnect() {
+    if (_isDisposed || !isEnabled || _clientId.isEmpty || _ipc.isConnected) return;
+    _setStatus(DiscordStatus.waiting);
+    _retryTimer?.cancel();
+    const delaysMs = [1000, 2000, 4000, 8000, 10000];
+    final delayMs = delaysMs[_retryAttempt.clamp(0, delaysMs.length - 1)];
+    _retryAttempt++;
+    _retryTimer = Timer(Duration(milliseconds: delayMs), () {
+      if (_isDisposed || !isEnabled || _clientId.isEmpty || _ipc.isConnected) return;
+      _connectNow();
+    });
+  }
+
+  Future<void> _connectNow() async {
+    _setStatus(DiscordStatus.connecting);
+    _enqueue(() async {
+      if (_isDisposed || !isEnabled || _clientId.isEmpty) return;
+      final ok = await _ipc.connect(_clientId);
+      _setConnected(ok);
+      if (!ok) {
+        _scheduleReconnect();
+      }
+    });
+  }
+
+  void reconnect() {
+    if (_isDisposed || !isEnabled || _clientId.isEmpty) return;
+    _retryTimer?.cancel();
+    _retryAttempt = 0;
+    _connectNow();
   }
 
   void initialize([String? clientIdOverride]) {
@@ -152,18 +210,21 @@ class DiscordService {
 
     _clientId = id;
     isEnabled = true;
-    _enqueue(() async {
-      if (_isDisposed || _clientId.isEmpty) return;
-      final ok = await _ipc.connect(_clientId);
-      _setConnected(ok);
-    });
+    _retryAttempt = 0;
+    _connectNow();
   }
 
   void setEnabled(bool enabled) {
     isEnabled = enabled;
     if (!enabled) {
+      _retryTimer?.cancel();
       _clearDebounce?.cancel();
+      _setStatus(DiscordStatus.disabled);
       clear();
+    } else if (!_ipc.isConnected) {
+      reconnect();
+    } else {
+      _setStatus(DiscordStatus.connected);
     }
   }
 
@@ -226,12 +287,17 @@ class DiscordService {
     _enqueue(() async {
       if (_isDisposed || !isEnabled) return;
       if (!_ipc.isConnected) {
-        _setConnected(await _ipc.connect(_clientId));
+        final ok = await _ipc.connect(_clientId);
+        _setConnected(ok);
+        if (!ok) {
+          _scheduleReconnect();
+          return;
+        }
       }
-      if (!_ipc.isConnected) return;
       final sent = await _ipc.setActivity(activity);
       if (!sent) {
         _setConnected(false);
+        _scheduleReconnect();
       }
     });
   }
@@ -254,9 +320,11 @@ class DiscordService {
     });
   }
 
-  void dispose() {
+  /// Clears presence and closes the IPC pipe immediately before process exit.
+  Future<void> shutdown() async {
     if (_isDisposed) return;
     _isDisposed = true;
+    _retryTimer?.cancel();
     _clearDebounce?.cancel();
     _currentTrackId = '';
     _currentStartEpoch = 0;
@@ -264,9 +332,22 @@ class DiscordService {
     _lastKnownPosition = 0;
     isConnected = false;
     isEnabled = false;
+    _setStatus(DiscordStatus.disabled);
+    final completer = Completer<void>();
     _enqueue(() async {
-      await _ipc.setActivity(null);
-      await _ipc.close();
+      try {
+        if (_ipc.isConnected) {
+          await _ipc.setActivity(null);
+        }
+        await _ipc.close();
+      } finally {
+        if (!completer.isCompleted) completer.complete();
+      }
     });
+    return completer.future;
+  }
+
+  void dispose() {
+    shutdown();
   }
 }

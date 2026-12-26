@@ -7,6 +7,9 @@ import 'package:ytm_desktop_player/services/discord_service.dart';
 
 class _FakeIpcClient extends DiscordIpcClient {
   bool connected = true;
+  int connectCalls = 0;
+  int failFirstConnects = 0;
+  bool closed = false;
   final List<Map<String, dynamic>?> activities = [];
 
   @override
@@ -14,7 +17,13 @@ class _FakeIpcClient extends DiscordIpcClient {
 
   @override
   Future<bool> connect(String clientId) async {
+    connectCalls++;
+    if (connectCalls <= failFirstConnects) {
+      connected = false;
+      return false;
+    }
     connected = true;
+    closed = false;
     return true;
   }
 
@@ -27,6 +36,7 @@ class _FakeIpcClient extends DiscordIpcClient {
   @override
   Future<void> close() async {
     connected = false;
+    closed = true;
   }
 }
 
@@ -152,6 +162,26 @@ void main() {
       final ts = ipc.activities.last!['timestamps'] as Map<String, dynamic>;
       expect((ts['end'] as int) - (ts['start'] as int), 164);
       service.dispose();
+    });
+
+    test('retries connection after transient failure and closes cleanly on shutdown', () async {
+      final ipc = _FakeIpcClient()
+        ..connected = false
+        ..failFirstConnects = 1;
+      final service = DiscordService(ipc: ipc);
+      service.initialize('123456789012345678');
+
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(service.isConnected, isFalse);
+
+      // Re-enabling or waiting triggers retry and recovers connection.
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      expect(ipc.connectCalls, greaterThanOrEqualTo(2));
+      expect(service.isConnected, isTrue);
+
+      await service.shutdown();
+      expect(ipc.closed, isTrue);
+      expect(service.isConnected, isFalse);
     });
   });
 }

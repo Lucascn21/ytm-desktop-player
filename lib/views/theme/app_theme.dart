@@ -11,6 +11,7 @@ abstract final class AppColors {
   static const Color geniusYellow = Color(0xFFFFCC00);
   static const Color discordBlurple = Color(0xFF5865F2);
   static const Color discordOnline = Color(0xFF23A55A);
+  static const Color discordIdle = Color(0xFFF0B232);
 
   // Foreground alphas tuned for dark-surface readability (no ultra-dim text).
   static const double textSecondaryAlpha = 0.72;

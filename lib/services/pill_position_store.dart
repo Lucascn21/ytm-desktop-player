@@ -4,6 +4,8 @@ import 'dart:ui';
 
 import 'package:path/path.dart' as p;
 
+import 'window_bounds_store.dart';
+
 /// Abstraction for persisting the floating pill position across sessions.
 abstract interface class PillPositionStore {
   Future<Offset?> load();
@@ -58,27 +60,13 @@ class FilePillPositionStore implements PillPositionStore {
   Future<void> save(Offset position) async {
     if (!position.dx.isFinite || !position.dy.isFinite) return;
     try {
-      final file = File(filePath);
-      await file.parent.create(recursive: true);
-
-      final Map<String, dynamic> payload = await _readExistingMap(file);
-      payload['pill'] = {'x': position.dx, 'y': position.dy};
-
-      final tmpFile = File('$filePath.tmp');
-      await tmpFile.writeAsString(jsonEncode(payload), flush: true);
-      await tmpFile.rename(filePath);
+      await FileWindowBoundsStore.writeJsonKey(
+        filePath,
+        'pill',
+        {'x': position.dx, 'y': position.dy},
+      );
     } catch (_) {
       // Never crash the player if disk storage is unavailable or read-only.
-    }
-  }
-
-  Future<Map<String, dynamic>> _readExistingMap(File file) async {
-    try {
-      if (!await file.exists()) return {};
-      final decoded = jsonDecode(await file.readAsString());
-      return decoded is Map<String, dynamic> ? Map<String, dynamic>.from(decoded) : {};
-    } catch (_) {
-      return {};
     }
   }
 }

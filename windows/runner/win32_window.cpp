@@ -150,7 +150,9 @@ bool Win32Window::Create(const std::wstring& title,
 }
 
 bool Win32Window::Show() {
-  return ShowWindow(window_handle_, SW_SHOWNORMAL);
+  // Use SW_SHOW (not SW_SHOWNORMAL) so restoring a maximized window via
+  // window_manager before the first frame callback is not undone.
+  return ShowWindow(window_handle_, SW_SHOW);
 }
 
 // static

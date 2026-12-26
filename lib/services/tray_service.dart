@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 import 'package:path/path.dart' as p;
+import 'package:screen_retriever/screen_retriever.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -14,7 +15,9 @@ class TrayService with TrayListener, WindowListener {
   final PlayerController controller;
   final FileWindowBoundsStore _boundsStore;
   Timer? _boundsDebounce;
+  Timer? _restoreTimer;
   bool _isInitialized = false;
+  bool _isRestoring = false;
   Future<void> Function()? onCloseRequested;
 
   TrayService({required this.controller, FileWindowBoundsStore? boundsStore})
@@ -26,13 +29,25 @@ class TrayService with TrayListener, WindowListener {
     try {
       await windowManager.ensureInitialized();
       final savedBounds = await _boundsStore.load();
+      _isRestoring = true;
       if (savedBounds != null) {
-        await windowManager.setSize(Size(savedBounds.width, savedBounds.height));
-        if (savedBounds.x != null && savedBounds.y != null) {
-          await windowManager.setPosition(Offset(savedBounds.x!, savedBounds.y!));
+        final displayRects = await _getDisplayRects();
+        final visibleRect = FileWindowBoundsStore.resolveVisibleRect(savedBounds, displayRects);
+        if (visibleRect != null) {
+          await windowManager.setBounds(visibleRect);
+        } else {
+          await windowManager.setSize(Size(savedBounds.width, savedBounds.height));
+          await windowManager.center();
+        }
+        if (savedBounds.isMaximized) {
+          await windowManager.maximize();
         }
       }
       windowManager.addListener(this);
+      _restoreTimer?.cancel();
+      _restoreTimer = Timer(const Duration(milliseconds: 500), () {
+        _isRestoring = false;
+      });
 
       trayManager.addListener(this);
 
@@ -130,15 +145,42 @@ class TrayService with TrayListener, WindowListener {
     }
   }
 
-  void _scheduleSaveBounds() {
-    if (!_isInitialized) return;
+  Future<List<Rect>> _getDisplayRects() async {
+    try {
+      final displays = await screenRetriever.getAllDisplays();
+      return displays
+          .where((d) => d.visiblePosition != null && d.visibleSize != null)
+          .map((d) => Rect.fromLTWH(
+                d.visiblePosition!.dx,
+                d.visiblePosition!.dy,
+                d.visibleSize!.width,
+                d.visibleSize!.height,
+              ))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> saveBoundsNow({bool force = false}) async {
+    if (!Platform.isWindows || !_isInitialized || (_isRestoring && !force)) return;
     _boundsDebounce?.cancel();
-    _boundsDebounce = Timer(const Duration(milliseconds: 500), () async {
-      try {
-        if (await windowManager.isMinimized() || await windowManager.isMaximized()) return;
-        final bounds = await windowManager.getBounds();
-        await _boundsStore.save(bounds);
-      } catch (_) {}
+    try {
+      if (await windowManager.isMinimized()) return;
+      if (await windowManager.isMaximized()) {
+        await _boundsStore.saveMaximized();
+        return;
+      }
+      final bounds = await windowManager.getBounds();
+      await _boundsStore.save(bounds, isMaximized: false);
+    } catch (_) {}
+  }
+
+  void _scheduleSaveBounds() {
+    if (!_isInitialized || _isRestoring) return;
+    _boundsDebounce?.cancel();
+    _boundsDebounce = Timer(const Duration(milliseconds: 300), () {
+      saveBoundsNow();
     });
   }
 
@@ -149,7 +191,14 @@ class TrayService with TrayListener, WindowListener {
   void onWindowMoved() => _scheduleSaveBounds();
 
   @override
+  void onWindowMaximize() => saveBoundsNow();
+
+  @override
+  void onWindowUnmaximize() => _scheduleSaveBounds();
+
+  @override
   void onWindowClose() async {
+    await saveBoundsNow(force: true);
     if (onCloseRequested != null) {
       await onCloseRequested!();
     } else {
@@ -161,6 +210,7 @@ class TrayService with TrayListener, WindowListener {
     if (!_isInitialized) return;
     _isInitialized = false;
     _boundsDebounce?.cancel();
+    _restoreTimer?.cancel();
     trayManager.removeListener(this);
     windowManager.removeListener(this);
     try {

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-26
+
+### Added
+- **Dynamic album color theme** extracting accent hues from the active track's artwork via `ColorScheme.fromImageProvider`.
+- **SponsorBlock segment skipping** automatically skipping non-music intros/outros/sponsors in YouTube Music videos.
+- **Auto-confirm idle prompt** dismissing YouTube Music's `"Are you still listening?"` popup (`ytmusic-you-there-renderer`).
+- **Window bounds & maximize persistence** saved alongside pill coordinates in `%LOCALAPPDATA%\YTMDesktopPlayer\ui_state.json`, with multi-monitor visibility validation and DPI-safe single `setBounds` restore.
+- **Descriptive Discord RPC status button** showing four distinct states (`Connected`, `Connecting…` spinner, `Waiting / retrying` amber dot, and `Disabled`) with click-to-retry instead of accidentally disabling when disconnected.
+
+### Fixed
+- **Discord RPC timer desync:** resyncs `start`/`end` timestamps when real track duration arrives after an initial stale duration on track changes.
+- **Discord RPC reconnect & clean shutdown:** sends `SET_ACTIVITY: null` + `opcodeClose` before exit (`shutdown()`) and retries with exponential backoff (`1s → 2s → 4s → 8s → 10s`) when the IPC pipe is temporarily busy.
+- **Maximized window restore race:** changed `Win32Window::Show()` from `SW_SHOWNORMAL` to `SW_SHOW` and added a cancelable `_restoreTimer` guard so startup events do not unmaximize or overwrite saved bounds; forced immediate save on close/exit.
+- **Serialized `ui_state.json` writes:** unified `FileWindowBoundsStore` and `FilePillPositionStore` onto a shared per-file write queue with unique temp filenames.
+- Declared `screen_retriever: ^0.2.2` as a direct dependency (already locked at `0.2.2`).
+
 ## [1.1.0] - 2026-12-26
 
 ### Added
