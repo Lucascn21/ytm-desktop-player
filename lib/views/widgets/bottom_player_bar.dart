@@ -147,14 +147,14 @@ class BottomPlayerBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.surfaceBar,
         border: Border(top: BorderSide(color: Colors.white.withValues(alpha: 0.06), width: 1)),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          return constraints.maxWidth < 650 ? _buildMobileLayout() : SizedBox(height: 72, child: _buildDesktopLayout());
+          return constraints.maxWidth < 650 ? _buildMobileLayout() : SizedBox(height: 84, child: _buildDesktopLayout());
         },
       ),
     );

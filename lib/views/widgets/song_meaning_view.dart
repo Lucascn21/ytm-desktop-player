@@ -90,12 +90,12 @@ class SongMeaningView extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [Colors.transparent, Colors.white, Colors.white, Colors.transparent],
-                    stops: [0.0, 0.03, 0.95, 1.0],
+                    stops: [0.0, 0.06, 0.95, 1.0],
                   ).createShader(bounds);
                 },
                 blendMode: BlendMode.dstIn,
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.fromLTRB(16, 68, 16, 40),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -103,7 +103,6 @@ class SongMeaningView extends StatelessWidget {
                       SongArtistBioCard(meaning: meaning),
                       SongCreditsCard(meaning: meaning),
                       SongConnectionsCard(meaning: meaning),
-                      const SizedBox(height: 40),
                     ],
                   ),
                 ),
