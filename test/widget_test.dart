@@ -229,6 +229,11 @@ void main() {
       expect(YTMBridge.setVolumeScript(-2.0).contains('const vol = 0.0;'), isTrue);
       expect(YTMBridge.toggleMuteScript.contains('v.muted = !v.muted'), isTrue);
     });
+
+    test('injectionScript prefers monotonic video.currentTime over .time-info rounding', () {
+      expect(YTMBridge.injectionScript.contains('position = video.currentTime;'), isTrue);
+      expect(YTMBridge.injectionScript.contains('video.currentTime - Math.floor(position)'), isFalse);
+    });
   });
 
   group('DiscordService Agnostic Defaults Tests', () {

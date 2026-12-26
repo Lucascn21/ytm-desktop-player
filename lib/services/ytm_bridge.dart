@@ -83,14 +83,14 @@ class YTMBridge {
     }
 
     const video = document.querySelector('ytmusic-player video, #player video') || document.querySelector('video');
-    if (video && !isNaN(video.currentTime)) {
-      if (!position) position = video.currentTime;
-      else {
-        const diff = video.currentTime - Math.floor(position);
-        if (diff >= 0 && diff < 1) position = video.currentTime;
-      }
+    if (video && isFinite(video.currentTime) && isFinite(video.duration) && video.duration > 0) {
+      // Use the HTML5 video clock directly to avoid .time-info rounding jitter (forward/backward snaps).
+      position = video.currentTime;
+      duration = video.duration;
+    } else if (video && isFinite(video.currentTime) && !position) {
+      position = video.currentTime;
     }
-    if (!duration && video && !isNaN(video.duration)) {
+    if (!duration && video && isFinite(video.duration)) {
       duration = video.duration;
     }
 

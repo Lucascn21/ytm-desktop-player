@@ -269,6 +269,7 @@ class PlayerController {
   void seekTo(Duration timestamp) {
     final seconds = timestamp.inMilliseconds / 1000.0;
     if (!seconds.isFinite || seconds < 0) return;
+    playbackPosition.value = seconds;
     webview.executeScript('(function() { const v = document.querySelector("video"); if (v) v.currentTime = $seconds; })();');
   }
 
