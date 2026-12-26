@@ -9,10 +9,13 @@ import '../ytm_bridge.dart';
 
 /// Implementación de WebView para Windows Desktop utilizando Microsoft Edge WebView2.
 class WindowsPlatformWebView implements PlatformWebView {
+  static const int _maxMessageLength = 65536;
   final WebviewController _controller = WebviewController();
   StreamSubscription<dynamic>? _webMessageSub;
+  StreamSubscription<WebErrorStatus>? _loadErrorSub;
   bool _isDisposed = false;
   bool _isInitialized = false;
+  bool _retriedAfterError = false;
 
   @override
   Future<void> initialize({
@@ -34,7 +37,19 @@ class WindowsPlatformWebView implements PlatformWebView {
 
       await _controller.initialize();
       _webMessageSub = _controller.webMessage.listen((msg) {
-        if (!_isDisposed) onMessage(msg);
+        if (_isDisposed) return;
+        if (msg is String && msg.length > _maxMessageLength) return;
+        if (msg is! String && msg is! Map) return;
+        onMessage(msg);
+      });
+      _loadErrorSub = _controller.onLoadError.listen((status) {
+        if (_isDisposed) return;
+        if (!_retriedAfterError) {
+          _retriedAfterError = true;
+          _controller.loadUrl('https://music.youtube.com');
+          return;
+        }
+        onError?.call('WebView2 load error: ${status.name}');
       });
 
       await _controller.addScriptToExecuteOnDocumentCreated(YTMBridge.injectionScript);
@@ -76,6 +91,8 @@ class WindowsPlatformWebView implements PlatformWebView {
     _isDisposed = true;
     await _webMessageSub?.cancel();
     _webMessageSub = null;
+    await _loadErrorSub?.cancel();
+    _loadErrorSub = null;
     if (_isInitialized) {
       try {
         await _controller.dispose();

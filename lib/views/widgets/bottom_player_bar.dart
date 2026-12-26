@@ -117,6 +117,14 @@ class BottomPlayerBar extends StatelessWidget {
               icon: const Icon(Icons.skip_next_rounded, color: Colors.white70, size: 22),
               onPressed: controller.nextTrack,
             ),
+            ValueListenableBuilder<bool>(
+              valueListenable: controller.isMuted,
+              builder: (context, muted, _) => IconButton(
+                tooltip: muted ? 'Unmute' : 'Mute',
+                icon: Icon(muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, color: Colors.white70, size: 20),
+                onPressed: controller.toggleMute,
+              ),
+            ),
             IconButton(
               tooltip: 'Back to web player',
               icon: const Icon(Icons.open_in_browser_rounded, color: Colors.white70, size: 20),

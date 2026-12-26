@@ -62,6 +62,26 @@ void main() {
       expect(activity['state'], 'YouTube Music');
       expect(activity['timestamps'], {'start': 1700000000});
       expect((activity['assets'] as Map).containsKey('large_image'), isFalse);
+      expect((activity['assets'] as Map)['large_text'], 'YouTube Music');
+      expect(activity.containsKey('buttons'), isFalse);
+    });
+
+    test('adds Listen on YouTube Music button only for valid watch URLs', () {
+      final activity = DiscordService.buildListeningActivity(
+        title: 'Zzz',
+        artist: 'EDEN',
+        album: 'Zzz',
+        coverUrl: 'https://lh3.googleusercontent.com/cover.jpg',
+        trackUrl: 'https://music.youtube.com/watch?v=dQw4w9WgXcQ',
+        startEpoch: 1700000000,
+        endEpoch: 1700000181,
+      );
+
+      expect((activity['assets'] as Map)['large_text'], 'YouTube Music');
+      expect(activity['buttons'], [
+        {'label': 'Listen on YouTube Music', 'url': 'https://music.youtube.com/watch?v=dQw4w9WgXcQ'},
+      ]);
+      expect(DiscordService.isValidYtmTrackUrl('https://evil.com/watch?v=dQw4w9WgXcQ'), isFalse);
     });
   });
 }

@@ -25,6 +25,7 @@ sealed class PlayerEvent {
       final artist = (data['artist'] ?? '').toString().trim();
       final album = (data['album'] ?? '').toString().trim();
       final coverUrl = (data['coverUrl'] ?? '').toString().trim();
+      final trackUrl = (data['trackUrl'] ?? '').toString().trim();
       final duration = (data['duration'] as num?)?.toDouble() ?? 0.0;
       final position = (data['position'] as num?)?.toDouble() ?? 0.0;
       final isPlaying = data['isPlaying'] == true;
@@ -43,6 +44,7 @@ sealed class PlayerEvent {
             artist: artist,
             album: album,
             coverUrl: coverUrl,
+            trackUrl: trackUrl,
             duration: duration,
             position: position,
             isPlaying: isPlaying,
@@ -57,6 +59,7 @@ sealed class PlayerEvent {
             artist: artist,
             album: album,
             coverUrl: coverUrl,
+            trackUrl: trackUrl,
             duration: duration,
             position: position,
             isPlaying: isPlaying,
@@ -79,6 +82,7 @@ final class TrackChangeEvent extends PlayerEvent {
   final String artist;
   final String album;
   final String coverUrl;
+  final String trackUrl;
   final double duration;
   final double position;
   final bool isPlaying;
@@ -93,6 +97,7 @@ final class TrackChangeEvent extends PlayerEvent {
     required this.artist,
     required this.album,
     required this.coverUrl,
+    this.trackUrl = '',
     required this.duration,
     required this.position,
     required this.isPlaying,
@@ -109,6 +114,7 @@ final class PlaybackTickEvent extends PlayerEvent {
   final String artist;
   final String album;
   final String coverUrl;
+  final String trackUrl;
   final double duration;
   final double position;
   final bool isPlaying;
@@ -123,6 +129,7 @@ final class PlaybackTickEvent extends PlayerEvent {
     required this.artist,
     required this.album,
     required this.coverUrl,
+    this.trackUrl = '',
     required this.duration,
     required this.position,
     required this.isPlaying,

@@ -33,10 +33,18 @@ bool FlutterWindow::OnCreate() {
   // Registrar HotKeys Globales de Windows para teclas multimedia (funcionan en segundo plano / minimizado)
   hotkey_hwnd_ = GetHandle();
   if (hotkey_hwnd_ != nullptr) {
-    RegisterHotKey(hotkey_hwnd_, 101, MOD_NOREPEAT, VK_MEDIA_PLAY_PAUSE);
-    RegisterHotKey(hotkey_hwnd_, 102, MOD_NOREPEAT, VK_MEDIA_NEXT_TRACK);
-    RegisterHotKey(hotkey_hwnd_, 103, MOD_NOREPEAT, VK_MEDIA_PREV_TRACK);
-    RegisterHotKey(hotkey_hwnd_, 104, MOD_NOREPEAT, VK_MEDIA_STOP);
+    if (!RegisterHotKey(hotkey_hwnd_, 101, MOD_NOREPEAT, VK_MEDIA_PLAY_PAUSE)) {
+      OutputDebugStringW(L"[YTM] Failed to register VK_MEDIA_PLAY_PAUSE hotkey\n");
+    }
+    if (!RegisterHotKey(hotkey_hwnd_, 102, MOD_NOREPEAT, VK_MEDIA_NEXT_TRACK)) {
+      OutputDebugStringW(L"[YTM] Failed to register VK_MEDIA_NEXT_TRACK hotkey\n");
+    }
+    if (!RegisterHotKey(hotkey_hwnd_, 103, MOD_NOREPEAT, VK_MEDIA_PREV_TRACK)) {
+      OutputDebugStringW(L"[YTM] Failed to register VK_MEDIA_PREV_TRACK hotkey\n");
+    }
+    if (!RegisterHotKey(hotkey_hwnd_, 104, MOD_NOREPEAT, VK_MEDIA_STOP)) {
+      OutputDebugStringW(L"[YTM] Failed to register VK_MEDIA_STOP hotkey\n");
+    }
   }
 
   flutter_controller_->engine()->SetNextFrameCallback([this]() {

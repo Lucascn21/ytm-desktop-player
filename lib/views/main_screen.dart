@@ -41,6 +41,7 @@ class _MainScreenState extends State<MainScreen> {
         await showCloseConfirmationDialog(
           context: context,
           onExit: _player.exitGracefully,
+          onMinimizeToTray: _player.minimizeToTray,
         );
       } finally {
         _closeDialogOpen = false;

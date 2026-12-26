@@ -41,6 +41,7 @@ class PlayerController {
   final ValueNotifier<double> volume = ValueNotifier<double>(1.0);
   final ValueNotifier<bool> isMuted = ValueNotifier<bool>(false);
   final ValueNotifier<int> karaokeTab = ValueNotifier<int>(0); // 0: Letras, 1: Significado
+  String _currentTrackUrl = '';
   int _lastVolumeSetMs = 0;
   int _lyricsReqId = 0;
   int _meaningReqId = 0;
@@ -137,12 +138,14 @@ class PlayerController {
         isShuffle.value = e.isShuffle;
         repeatMode.value = e.repeatMode;
         _syncVolumeFromEvent(e.volume, e.isMuted);
+        _currentTrackUrl = e.trackUrl;
         if (e.isPlaying) {
           discord.updatePresence(
             title: e.title,
             artist: e.artist,
             album: e.album,
             coverUrl: e.coverUrl,
+            trackUrl: e.trackUrl,
             position: e.position,
             duration: e.duration,
             isPlaying: true,
@@ -167,6 +170,7 @@ class PlayerController {
         if (repeatMode.value != e.repeatMode) repeatMode.value = e.repeatMode;
         _syncVolumeFromEvent(e.volume, e.isMuted);
 
+        if (e.trackUrl.isNotEmpty) _currentTrackUrl = e.trackUrl;
         if (currentSong.value != null) {
           final song = currentSong.value!;
           final songWasPlaying = song.isPlaying;
@@ -188,6 +192,7 @@ class PlayerController {
               artist: activeSong.artist,
               album: activeSong.album,
               coverUrl: activeSong.coverUrl,
+              trackUrl: _currentTrackUrl,
               position: e.position,
               duration: activeSong.duration,
               isPlaying: false,
@@ -198,6 +203,7 @@ class PlayerController {
               artist: activeSong.artist,
               album: activeSong.album,
               coverUrl: activeSong.coverUrl,
+              trackUrl: _currentTrackUrl,
               position: e.position,
               duration: activeSong.duration,
               isPlaying: true,
@@ -309,6 +315,7 @@ class PlayerController {
         artist: s.artist,
         album: s.album,
         coverUrl: s.coverUrl,
+        trackUrl: _currentTrackUrl,
         position: playbackPosition.value,
         duration: s.duration,
         isPlaying: isPlaying.value,
@@ -360,6 +367,13 @@ class PlayerController {
     if (index == 1 && currentMeaning.value == null && currentSong.value != null) {
       fetchMeaning(currentSong.value!.title, currentSong.value!.artist);
     }
+  }
+
+  Future<void> minimizeToTray() async {
+    if (!Platform.isWindows) return;
+    try {
+      await windowManager.hide();
+    } catch (_) {}
   }
 
   Future<void> exitGracefully() async {

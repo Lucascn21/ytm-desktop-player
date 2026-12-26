@@ -151,11 +151,21 @@ class YTMBridge {
       : 1;
     const isMuted = video ? Boolean(video.muted) : false;
 
+    // G. Track URL (for Discord "Listen on YouTube Music" button)
+    let trackUrl = '';
+    try {
+      const m = (location.search || '').match(/[?&]v=([A-Za-z0-9_-]{11})/);
+      if (m && m[1]) {
+        trackUrl = 'https://music.youtube.com/watch?v=' + m[1];
+      }
+    } catch (e) {}
+
     return {
       title: title,
       artist: artist,
       album: album,
       coverUrl: coverUrl,
+      trackUrl: trackUrl,
       duration: duration,
       position: position,
       isPlaying: isPlaying,

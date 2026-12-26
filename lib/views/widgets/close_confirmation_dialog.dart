@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:window_manager/window_manager.dart';
 import '../theme/app_theme.dart';
 
 /// Dark confirmation dialog shown when the user clicks the window close button.
 Future<void> showCloseConfirmationDialog({
   required BuildContext context,
   required Future<void> Function() onExit,
+  Future<void> Function()? onMinimizeToTray,
 }) async {
   final choice = await showDialog<String>(
     context: context,
@@ -57,7 +57,7 @@ Future<void> showCloseConfirmationDialog({
   );
 
   if (choice == 'tray') {
-    await windowManager.hide();
+    await onMinimizeToTray?.call();
   } else if (choice == 'exit') {
     await onExit();
   }

@@ -16,12 +16,12 @@ class SongConnectionsCard extends StatelessWidget {
     return host == 'genius.com' || host == 'www.genius.com';
   }
 
-  void _openGeniusUrl(String url) {
+  Future<void> _openGeniusUrl(String url) async {
     if (!isAllowedExternalUrl(url)) return;
     final safeUri = Uri.parse(url.trim());
     try {
       if (Platform.isWindows) {
-        Process.run('explorer.exe', [safeUri.toString()]);
+        await Process.run('explorer.exe', [safeUri.toString()]);
       }
     } catch (_) {}
   }

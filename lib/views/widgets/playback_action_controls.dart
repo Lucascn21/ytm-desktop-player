@@ -44,10 +44,15 @@ class PlaybackActionControls extends StatelessWidget {
                 child: InkWell(
                   onTap: controller.togglePlayPause,
                   borderRadius: BorderRadius.circular(24),
-                  child: Container(
+                  child: AnimatedContainer(
+                    duration: AppMotion.standard,
+                    curve: AppMotion.spatialCurve,
                     width: 44,
                     height: 44,
-                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(isPlaying ? 12 : 22),
+                    ),
                     child: Icon(
                       isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
                       color: Colors.black,

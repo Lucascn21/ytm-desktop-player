@@ -45,18 +45,30 @@ class DiscordService {
     return truncateUtf8(padded, maxBytes);
   }
 
+  /// Validates a YouTube Music watch URL for the optional Discord action button.
+  static bool isValidYtmTrackUrl(String url) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return false;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || uri.scheme != 'https' || uri.host != 'music.youtube.com') return false;
+    final v = uri.queryParameters['v'] ?? '';
+    return uri.path == '/watch' && RegExp(r'^[A-Za-z0-9_-]{11}$').hasMatch(v);
+  }
+
   /// Builds a modern Discord `SET_ACTIVITY` payload for music playback.
   static Map<String, dynamic> buildListeningActivity({
     required String title,
     required String artist,
     required String album,
     required String coverUrl,
+    String trackUrl = '',
     required int startEpoch,
     required int endEpoch,
   }) {
     final details = _normalizeActivityText(title, 128);
     final state = _normalizeActivityText(artist.isNotEmpty ? artist : 'YouTube Music', 128);
-    final largeText = _normalizeActivityText(album.isNotEmpty ? album : title, 128);
+    final distinctAlbum = album.trim().isNotEmpty && album.trim().toLowerCase() != title.trim().toLowerCase();
+    final largeText = _normalizeActivityText(distinctAlbum ? album : 'YouTube Music', 128);
 
     final timestamps = <String, dynamic>{'start': startEpoch};
     if (endEpoch > startEpoch) {
@@ -68,7 +80,7 @@ class DiscordService {
       assets['large_image'] = coverUrl.trim();
     }
 
-    return <String, dynamic>{
+    final activity = <String, dynamic>{
       'type': 2, // LISTENING
       'status_display_type': 2, // Show track title (`details`) in member list
       'details': details,
@@ -76,6 +88,14 @@ class DiscordService {
       'timestamps': timestamps,
       'assets': assets,
     };
+
+    if (isValidYtmTrackUrl(trackUrl)) {
+      activity['buttons'] = [
+        {'label': 'Listen on YouTube Music', 'url': trackUrl.trim()},
+      ];
+    }
+
+    return activity;
   }
 
   void _setConnected(bool value) {
@@ -115,6 +135,7 @@ class DiscordService {
     required String artist,
     required String album,
     required String coverUrl,
+    String trackUrl = '',
     required double position,
     required double duration,
     required bool isPlaying,
@@ -152,6 +173,7 @@ class DiscordService {
       artist: artist,
       album: album,
       coverUrl: coverUrl,
+      trackUrl: trackUrl,
       startEpoch: _currentStartEpoch,
       endEpoch: _currentEndEpoch,
     );
