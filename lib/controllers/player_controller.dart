@@ -38,8 +38,11 @@ class PlayerController {
   final ValueNotifier<String> likeStatus = ValueNotifier<String>('INDIFFERENT');
   final ValueNotifier<bool> isShuffle = ValueNotifier<bool>(false);
   final ValueNotifier<String> repeatMode = ValueNotifier<String>('NONE');
+  final ValueNotifier<double> volume = ValueNotifier<double>(1.0);
+  final ValueNotifier<bool> isMuted = ValueNotifier<bool>(false);
   final ValueNotifier<int> karaokeTab = ValueNotifier<int>(0); // 0: Letras, 1: Significado
   int _lastDiscordUpdateEpoch = 0;
+  int _lastVolumeSetMs = 0;
   int _lyricsReqId = 0;
   int _meaningReqId = 0;
   bool _isDisposed = false;
@@ -128,6 +131,7 @@ class PlayerController {
         likeStatus.value = e.likeStatus;
         isShuffle.value = e.isShuffle;
         repeatMode.value = e.repeatMode;
+        _syncVolumeFromEvent(e.volume, e.isMuted);
         if (e.isPlaying) {
           _lastDiscordUpdateEpoch = DateTime.now().millisecondsSinceEpoch ~/ 1000;
           discord.updatePresence(
@@ -154,6 +158,7 @@ class PlayerController {
         if (likeStatus.value != e.likeStatus) likeStatus.value = e.likeStatus;
         if (isShuffle.value != e.isShuffle) isShuffle.value = e.isShuffle;
         if (repeatMode.value != e.repeatMode) repeatMode.value = e.repeatMode;
+        _syncVolumeFromEvent(e.volume, e.isMuted);
 
         if (currentSong.value != null) {
           final song = currentSong.value!;
@@ -315,6 +320,29 @@ class PlayerController {
     webview.executeScript(YTMBridge.toggleShuffleScript);
   }
 
+  void _syncVolumeFromEvent(double nextVolume, bool nextMuted) {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    if (nowMs - _lastVolumeSetMs < 400) return;
+    if ((volume.value - nextVolume).abs() > 0.005) volume.value = nextVolume;
+    if (isMuted.value != nextMuted) isMuted.value = nextMuted;
+  }
+
+  void setVolume(double value) {
+    if (_isDisposed || !value.isFinite) return;
+    final clamped = value.clamp(0.0, 1.0);
+    _lastVolumeSetMs = DateTime.now().millisecondsSinceEpoch;
+    volume.value = clamped;
+    if (clamped > 0 && isMuted.value) isMuted.value = false;
+    webview.executeScript(YTMBridge.setVolumeScript(clamped));
+  }
+
+  void toggleMute() {
+    if (_isDisposed) return;
+    _lastVolumeSetMs = DateTime.now().millisecondsSinceEpoch;
+    isMuted.value = !isMuted.value;
+    webview.executeScript(YTMBridge.toggleMuteScript);
+  }
+
   void toggleRepeat() {
     webview.executeScript(YTMBridge.toggleRepeatScript);
   }
@@ -381,6 +409,8 @@ class PlayerController {
     likeStatus.dispose();
     isShuffle.dispose();
     repeatMode.dispose();
+    volume.dispose();
+    isMuted.dispose();
     karaokeTab.dispose();
   }
 }

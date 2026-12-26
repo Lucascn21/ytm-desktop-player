@@ -31,6 +31,9 @@ sealed class PlayerEvent {
       final likeStatus = (data['likeStatus'] ?? 'INDIFFERENT').toString();
       final isShuffle = data['isShuffle'] == true;
       final repeatMode = (data['repeatMode'] ?? 'NONE').toString();
+      final rawVolume = data['volume'] is num ? (data['volume'] as num).toDouble() : null;
+      final volume = (rawVolume != null && rawVolume.isFinite) ? rawVolume.clamp(0.0, 1.0) : 1.0;
+      final isMuted = data['isMuted'] == true;
 
       if (title.isEmpty) return const PlayerIdleEvent();
 
@@ -46,6 +49,8 @@ sealed class PlayerEvent {
             likeStatus: likeStatus,
             isShuffle: isShuffle,
             repeatMode: repeatMode,
+            volume: volume,
+            isMuted: isMuted,
           ),
         'playback_tick' => PlaybackTickEvent(
             title: title,
@@ -58,6 +63,8 @@ sealed class PlayerEvent {
             likeStatus: likeStatus,
             isShuffle: isShuffle,
             repeatMode: repeatMode,
+            volume: volume,
+            isMuted: isMuted,
           ),
         _ => const PlayerIdleEvent(),
       };
@@ -78,6 +85,8 @@ final class TrackChangeEvent extends PlayerEvent {
   final String likeStatus;
   final bool isShuffle;
   final String repeatMode;
+  final double volume;
+  final bool isMuted;
 
   const TrackChangeEvent({
     required this.title,
@@ -90,6 +99,8 @@ final class TrackChangeEvent extends PlayerEvent {
     this.likeStatus = 'INDIFFERENT',
     this.isShuffle = false,
     this.repeatMode = 'NONE',
+    this.volume = 1.0,
+    this.isMuted = false,
   });
 }
 
@@ -104,6 +115,8 @@ final class PlaybackTickEvent extends PlayerEvent {
   final String likeStatus;
   final bool isShuffle;
   final String repeatMode;
+  final double volume;
+  final bool isMuted;
 
   const PlaybackTickEvent({
     required this.title,
@@ -116,6 +129,8 @@ final class PlaybackTickEvent extends PlayerEvent {
     this.likeStatus = 'INDIFFERENT',
     this.isShuffle = false,
     this.repeatMode = 'NONE',
+    this.volume = 1.0,
+    this.isMuted = false,
   });
 }
 

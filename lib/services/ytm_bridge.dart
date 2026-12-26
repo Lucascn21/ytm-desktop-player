@@ -144,6 +144,12 @@ class YTMBridge {
       }
     }
 
+    // F. Estado de Volumen / Mute
+    const volume = (video && typeof video.volume === 'number' && isFinite(video.volume))
+      ? Math.max(0, Math.min(1, video.volume))
+      : 1;
+    const isMuted = video ? Boolean(video.muted) : false;
+
     return {
       title: title,
       artist: artist,
@@ -154,7 +160,9 @@ class YTMBridge {
       isPlaying: isPlaying,
       likeStatus: likeStatus,
       isShuffle: isShuffle,
-      repeatMode: repeatMode
+      repeatMode: repeatMode,
+      volume: volume,
+      isMuted: isMuted
     };
   }
 
@@ -194,6 +202,10 @@ class YTMBridge {
       video.addEventListener('pause', checkAndNotify);
       video.addEventListener('ended', checkAndNotify);
       video.addEventListener('seeked', checkAndNotify);
+      video.addEventListener('volumechange', function() {
+        const info = getTrackInfo();
+        if (info.title) postToFlutter('playback_tick', info);
+      });
       video.addEventListener('timeupdate', function() {
         const info = getTrackInfo();
         if (info.title) postToFlutter('playback_tick', info);
@@ -349,5 +361,42 @@ class YTMBridge {
     video.style.opacity = visible ? '1' : '0.001';
   }
 })
+''';
+
+  static String setVolumeScript(double volume) {
+    final clamped = volume.isFinite ? volume.clamp(0.0, 1.0) : 1.0;
+    final sliderValue = (clamped * 100).round();
+    return '''
+(function() {
+  const vol = $clamped;
+  const v = document.querySelector('video');
+  if (v) {
+    v.volume = vol;
+    if (vol > 0 && v.muted) v.muted = false;
+  }
+  const slider = document.querySelector('ytmusic-player-bar #volume-slider')
+              || document.querySelector('#volume-slider');
+  if (slider) {
+    slider.value = $sliderValue;
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    slider.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+})();
+''';
+  }
+
+  static const String toggleMuteScript = '''
+(function() {
+  const btn = document.querySelector('ytmusic-player-bar .volume')
+           || document.querySelector('ytmusic-player-bar button[aria-label*="Mute"]')
+           || document.querySelector('ytmusic-player-bar button[aria-label*="Unmute"]')
+           || document.querySelector('ytmusic-player-bar button[aria-label*="Silenciar"]');
+  if (btn) {
+    btn.click();
+    return;
+  }
+  const v = document.querySelector('video');
+  if (v) v.muted = !v.muted;
+})();
 ''';
 }

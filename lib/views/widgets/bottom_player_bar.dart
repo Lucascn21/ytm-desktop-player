@@ -4,6 +4,7 @@ import '../../models/song_info.dart';
 import 'playback_action_controls.dart';
 import 'player_like_button.dart';
 import 'player_progress_bar.dart';
+import 'player_volume_control.dart';
 
 /// Barra inferior de control de reproducción estilo Spotify/YouTube Music adaptativa.
 class BottomPlayerBar extends StatelessWidget {
@@ -108,10 +109,12 @@ class BottomPlayerBar extends StatelessWidget {
           ),
         ),
         SizedBox(
-          width: 180,
+          width: 210,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
+              PlayerVolumeControl(controller: controller),
+              const SizedBox(width: 4),
               IconButton(
                 tooltip: 'Back to web player',
                 icon: const Icon(Icons.open_in_browser_rounded, color: Colors.white70, size: 20),

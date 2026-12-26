@@ -202,6 +202,33 @@ void main() {
     test('injectionScript keys track_change strictly on title and artist', () {
       expect(YTMBridge.injectionScript.contains("const sig = info.title + '|' + info.artist;"), isTrue);
     });
+
+    test('parses and clamps volume and mute fields in PlayerEvent', () {
+      final event = PlayerEvent.fromDynamic({
+        'type': 'playback_tick',
+        'data': {
+          'title': 'Song',
+          'artist': 'Artist',
+          'volume': 1.8,
+          'isMuted': true,
+        },
+      });
+      expect(event, isA<PlaybackTickEvent>());
+      final tick = event as PlaybackTickEvent;
+      expect(tick.volume, 1.0);
+      expect(tick.isMuted, isTrue);
+
+      final nanEvent = PlayerEvent.fromDynamic({
+        'type': 'track_change',
+        'data': {'title': 'Song', 'artist': 'Artist', 'volume': 'bad'},
+      }) as TrackChangeEvent;
+      expect(nanEvent.volume, 1.0);
+      expect(nanEvent.isMuted, isFalse);
+
+      expect(YTMBridge.setVolumeScript(0.5).contains('const vol = 0.5;'), isTrue);
+      expect(YTMBridge.setVolumeScript(-2.0).contains('const vol = 0.0;'), isTrue);
+      expect(YTMBridge.toggleMuteScript.contains('v.muted = !v.muted'), isTrue);
+    });
   });
 
   group('DiscordService Agnostic Defaults Tests', () {
