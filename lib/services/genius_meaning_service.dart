@@ -1,11 +1,12 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/song_meaning.dart';
+import 'track_utils.dart';
 
 /// Servicio de extracción del significado, historia, créditos y biografía mediante Genius.
 /// 100% público, programático y sin necesidad de API keys por parte del usuario final.
 class GeniusMeaningService {
-  final Map<String, SongMeaning> _cache = {};
+  final BoundedCache<String, SongMeaning> _cache = BoundedCache(maxEntries: 150);
   final http.Client _client = http.Client();
 
   static const Map<String, String> _headers = {
@@ -15,14 +16,10 @@ class GeniusMeaningService {
 
   Future<SongMeaning> getMeaning(String title, String artist) async {
     final key = '$title - $artist'.toLowerCase();
-    if (_cache.containsKey(key)) return _cache[key]!;
+    final cached = _cache.get(key);
+    if (cached != null) return cached;
 
-    final cleanTitle = title
-        .replaceAll(RegExp(r'\(.*?\)|\[.*?\]'), '')
-        .replaceAll(RegExp(r'\b(official|video|audio|lyrics|hd|4k|feat\.?|ft\.?)\b.*', caseSensitive: false), '')
-        .replaceAll("'", '')
-        .replaceAll('"', '')
-        .trim();
+    final cleanTitle = normalizeTrackTitle(title);
 
     try {
       final query = Uri.encodeComponent('$cleanTitle $artist'.trim());
@@ -161,7 +158,7 @@ class GeniusMeaningService {
         geniusUrl: geniusUrl,
       );
 
-      _cache[key] = meaning;
+      _cache.set(key, meaning);
       return meaning;
     } catch (_) {
       return SongMeaning.empty;

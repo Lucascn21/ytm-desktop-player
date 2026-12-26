@@ -247,6 +247,7 @@ class DiscordService {
   }
 
   void clear() {
+    _clearDebounce?.cancel();
     _currentTrackId = '';
     _currentStartEpoch = 0;
     _lastKnownPosition = 0;

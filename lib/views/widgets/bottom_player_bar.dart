@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../controllers/player_controller.dart';
 import '../../models/song_info.dart';
+import '../../services/track_utils.dart';
 import '../theme/app_theme.dart';
 import 'playback_action_controls.dart';
 import 'player_like_button.dart';
@@ -15,18 +16,28 @@ class BottomPlayerBar extends StatelessWidget {
   const BottomPlayerBar({super.key, required this.controller, required this.song});
 
   Widget _buildCoverAndTitle({bool compact = false}) {
+    final coverSize = compact ? 38.0 : 48.0;
+    final hasValidCover = isValidHttpsImageUrl(song.coverUrl);
+
     return Row(
       mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(6),
-          child: Image.network(
-            song.coverUrl,
-            width: compact ? 38 : 48,
-            height: compact ? 38 : 48,
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => Container(width: 40, height: 40, color: Colors.white10),
-          ),
+          child: hasValidCover
+              ? Image.network(
+                  song.coverUrl,
+                  width: coverSize,
+                  height: coverSize,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => Container(width: coverSize, height: coverSize, color: Colors.white10),
+                )
+              : Container(
+                  width: coverSize,
+                  height: coverSize,
+                  color: Colors.white10,
+                  child: Icon(Icons.music_note_rounded, size: 20, color: Colors.white.withValues(alpha: AppColors.iconSubtleAlpha)),
+                ),
         ),
         const SizedBox(width: 10),
         Expanded(

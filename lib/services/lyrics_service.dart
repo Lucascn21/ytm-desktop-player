@@ -1,33 +1,30 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'track_utils.dart';
 
 class LyricsService {
-  final Map<String, Map<String, String>> _cache = {};
+  final BoundedCache<String, Map<String, String>> _cache = BoundedCache(maxEntries: 150);
   final http.Client _client = http.Client(); // Conexión persistente Keep-Alive
 
   Future<Map<String, String>> getLyrics(String title, String artist) async {
     final key = '$title - $artist'.toLowerCase();
-    if (_cache.containsKey(key)) return _cache[key]!;
+    final cached = _cache.get(key);
+    if (cached != null) return cached;
 
     // 1. Título original exacto
     var result = await _fetchFromLrclib(title, artist);
     if (_hasLyrics(result)) {
-      _cache[key] = result;
+      _cache.set(key, result);
       return result;
     }
 
     // 2. Título normalizado (sin paréntesis ni sufijos oficiales)
-    final cleanTitle = title
-        .replaceAll(RegExp(r'\(.*?\)|\[.*?\]'), '')
-        .replaceAll(RegExp(r'\b(official|video|audio|lyrics|hd|4k|feat\.?|ft\.?)\b.*', caseSensitive: false), '')
-        .replaceAll("'", '')
-        .replaceAll('"', '')
-        .trim();
+    final cleanTitle = normalizeTrackTitle(title);
 
     if (cleanTitle != title && cleanTitle.isNotEmpty) {
       result = await _fetchFromLrclib(cleanTitle, artist);
       if (_hasLyrics(result)) {
-        _cache[key] = result;
+        _cache.set(key, result);
         return result;
       }
     }
@@ -35,7 +32,7 @@ class LyricsService {
     // 3. Búsqueda flexible en endpoint search
     result = await _searchLrclib('$cleanTitle $artist'.trim());
     if (_hasLyrics(result)) {
-      _cache[key] = result;
+      _cache.set(key, result);
       return result;
     }
 

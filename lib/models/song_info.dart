@@ -26,6 +26,7 @@ class LyricLine {
         }
       }
     }
+    lines.sort((a, b) => a.timestamp.compareTo(b.timestamp));
     return lines;
   }
 }

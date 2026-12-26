@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../controllers/player_controller.dart';
 import '../../models/song_info.dart';
+import '../../services/track_utils.dart';
 import '../theme/app_theme.dart';
 
 /// Panel izquierdo de la vista Karaoke con carátula HD, título y metadata.
@@ -86,22 +87,33 @@ class KaraokeCoverPanel extends StatelessWidget {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(20),
-            child: Image.network(
-              song.coverUrl,
-              width: 280,
-              height: 280,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => Container(
-                width: 280,
-                height: 280,
-                color: Colors.white10,
-                child: Icon(
-                  Icons.music_note,
-                  size: 72,
-                  color: Colors.white.withValues(alpha: AppColors.iconSubtleAlpha),
-                ),
-              ),
-            ),
+            child: isValidHttpsImageUrl(song.coverUrl)
+                ? Image.network(
+                    song.coverUrl,
+                    width: 280,
+                    height: 280,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      width: 280,
+                      height: 280,
+                      color: Colors.white10,
+                      child: Icon(
+                        Icons.music_note,
+                        size: 72,
+                        color: Colors.white.withValues(alpha: AppColors.iconSubtleAlpha),
+                      ),
+                    ),
+                  )
+                : Container(
+                    width: 280,
+                    height: 280,
+                    color: Colors.white10,
+                    child: Icon(
+                      Icons.music_note,
+                      size: 72,
+                      color: Colors.white.withValues(alpha: AppColors.iconSubtleAlpha),
+                    ),
+                  ),
           ),
         ),
         const SizedBox(height: 24),

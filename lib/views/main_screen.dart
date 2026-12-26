@@ -61,6 +61,13 @@ class _MainScreenState extends State<MainScreen> {
     if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.space) {
       return KeyEventResult.ignored;
     }
+    final keyboard = HardwareKeyboard.instance;
+    if (keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isShiftPressed ||
+        keyboard.isMetaPressed) {
+      return KeyEventResult.ignored;
+    }
     final focusedWidget = FocusManager.instance.primaryFocus?.context?.widget;
     if (focusedWidget is EditableText) return KeyEventResult.ignored;
     _player.togglePlayPause();
