@@ -75,7 +75,9 @@ class _KaraokeLyricsListState extends State<KaraokeLyricsList> {
         valueListenable: widget.controller.playbackPosition,
         builder: (context, position, _) {
           final activeIdx = song.currentLyricIndex;
-          _checkScrollToActive(activeIdx);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _checkScrollToActive(activeIdx);
+          });
 
           return ListView.builder(
             controller: _scrollController,

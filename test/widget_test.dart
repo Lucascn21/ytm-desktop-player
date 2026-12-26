@@ -198,6 +198,10 @@ void main() {
       expect(YTMBridge.injectionScript.contains('window.top !== window.self'), isTrue);
       expect(YTMBridge.injectionScript.contains("location.origin !== 'https://music.youtube.com'"), isTrue);
     });
+
+    test('injectionScript keys track_change strictly on title and artist', () {
+      expect(YTMBridge.injectionScript.contains("const sig = info.title + '|' + info.artist;"), isTrue);
+    });
   });
 
   group('DiscordService Agnostic Defaults Tests', () {

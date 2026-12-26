@@ -20,7 +20,6 @@ class TrayService with TrayListener, WindowListener {
     try {
       await windowManager.ensureInitialized();
       windowManager.addListener(this);
-      await windowManager.setPreventClose(true); // Clic en 'X' minimiza a tray en vez de matar el proceso
 
       trayManager.addListener(this);
 
@@ -31,51 +30,56 @@ class TrayService with TrayListener, WindowListener {
 
       await trayManager.setIcon(fallbackIco);
       await trayManager.setToolTip('YouTube Music Desktop');
-
-      await updateContextMenu();
       _isInitialized = true;
+
+      // Only intercept window close once the tray icon is actually ready.
+      await windowManager.setPreventClose(true);
+      await updateContextMenu();
     } catch (_) {}
   }
 
   Future<void> updateContextMenu() async {
-    final song = controller.currentSong.value;
-    final isPlaying = controller.isPlaying.value;
+    if (!Platform.isWindows || !_isInitialized) return;
+    try {
+      final song = controller.currentSong.value;
+      final isPlaying = controller.isPlaying.value;
 
-    final songLabel = song != null ? '${song.title} - ${song.artist}' : 'YouTube Music';
+      final songLabel = song != null ? '${song.title} - ${song.artist}' : 'YouTube Music';
 
-    final menu = Menu(
-      items: [
-        MenuItem(
-          key: 'info',
-          label: songLabel.length > 40 ? '${songLabel.substring(0, 37)}...' : songLabel,
-          disabled: true,
-        ),
-        MenuItem.separator(),
-        MenuItem(
-          key: 'play_pause',
-          label: isPlaying ? 'Pause' : 'Play',
-        ),
-        MenuItem(
-          key: 'next',
-          label: 'Next track',
-        ),
-        MenuItem(
-          key: 'prev',
-          label: 'Previous track',
-        ),
-        MenuItem.separator(),
-        MenuItem(
-          key: 'show',
-          label: 'Show player',
-        ),
-        MenuItem(
-          key: 'exit',
-          label: 'Exit completely',
-        ),
-      ],
-    );
+      final menu = Menu(
+        items: [
+          MenuItem(
+            key: 'info',
+            label: songLabel.length > 40 ? '${songLabel.substring(0, 37)}...' : songLabel,
+            disabled: true,
+          ),
+          MenuItem.separator(),
+          MenuItem(
+            key: 'play_pause',
+            label: isPlaying ? 'Pause' : 'Play',
+          ),
+          MenuItem(
+            key: 'next',
+            label: 'Next track',
+          ),
+          MenuItem(
+            key: 'prev',
+            label: 'Previous track',
+          ),
+          MenuItem.separator(),
+          MenuItem(
+            key: 'show',
+            label: 'Show player',
+          ),
+          MenuItem(
+            key: 'exit',
+            label: 'Exit completely',
+          ),
+        ],
+      );
 
-    await trayManager.setContextMenu(menu);
+      await trayManager.setContextMenu(menu);
+    } catch (_) {}
   }
 
   @override
@@ -122,10 +126,13 @@ class TrayService with TrayListener, WindowListener {
     }
   }
 
-  void dispose() {
+  Future<void> dispose() async {
     if (!_isInitialized) return;
+    _isInitialized = false;
     trayManager.removeListener(this);
     windowManager.removeListener(this);
-    trayManager.destroy();
+    try {
+      await trayManager.destroy();
+    } catch (_) {}
   }
 }

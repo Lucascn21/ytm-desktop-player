@@ -176,7 +176,7 @@ class YTMBridge {
     const info = getTrackInfo();
     if (!info.title) return;
 
-    const sig = info.title + '|' + info.artist + '|' + info.isPlaying + '|' + info.likeStatus + '|' + info.isShuffle + '|' + info.repeatMode;
+    const sig = info.title + '|' + info.artist;
     if (sig !== lastTrackSig) {
       lastTrackSig = sig;
       postToFlutter('track_change', info);

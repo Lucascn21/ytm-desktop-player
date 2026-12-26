@@ -90,12 +90,14 @@ class PlayerController {
     mediaKeys.initialize();
 
     await tray.initialize();
+    if (_isDisposed) return;
 
     try {
       await webview.initialize(
         onMessage: _handleWebMessage,
         onError: (err) => onError?.call(err),
       );
+      if (_isDisposed) return;
       isWebviewReady.value = true;
     } catch (e) {
       onError?.call('Failed to initialize WebView: $e');
@@ -103,6 +105,7 @@ class PlayerController {
   }
 
   void _handleWebMessage(dynamic rawMsg) {
+    if (_isDisposed) return;
     final event = PlayerEvent.fromDynamic(rawMsg);
     if (event == null) return;
 
@@ -153,12 +156,17 @@ class PlayerController {
         if (repeatMode.value != e.repeatMode) repeatMode.value = e.repeatMode;
 
         if (currentSong.value != null) {
-          final songWasPlaying = currentSong.value!.isPlaying;
-          final prevPos = currentSong.value!.position;
-          currentSong.value!.position = e.position;
-          currentSong.value!.isPlaying = e.isPlaying;
-          if (e.duration > 0) currentSong.value!.duration = e.duration;
+          final song = currentSong.value!;
+          final songWasPlaying = song.isPlaying;
+          final prevPos = song.position;
+          final durationChanged = e.duration > 0 && (song.duration - e.duration).abs() > 0.5;
+          song.position = e.position;
+          song.isPlaying = e.isPlaying;
+          if (durationChanged) {
+            currentSong.value = song.copyWith(duration: e.duration);
+          }
 
+          final activeSong = currentSong.value!;
           final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
           final timeSinceUpdate = nowSec - _lastDiscordUpdateEpoch;
           final posJump = (e.position - prevPos).abs() > 2.5;
@@ -167,12 +175,12 @@ class PlayerController {
           if (songWasPlaying && !e.isPlaying) {
             _lastDiscordUpdateEpoch = nowSec;
             discord.updatePresence(
-              title: currentSong.value!.title,
-              artist: currentSong.value!.artist,
-              album: currentSong.value!.album,
-              coverUrl: currentSong.value!.coverUrl,
+              title: activeSong.title,
+              artist: activeSong.artist,
+              album: activeSong.album,
+              coverUrl: activeSong.coverUrl,
               position: e.position,
-              duration: currentSong.value!.duration,
+              duration: activeSong.duration,
               isPlaying: false,
             );
           } else if (e.isPlaying) {
@@ -180,12 +188,12 @@ class PlayerController {
             if (!songWasPlaying || posJump || timeSinceUpdate >= 5) {
               _lastDiscordUpdateEpoch = nowSec;
               discord.updatePresence(
-                title: currentSong.value!.title,
-                artist: currentSong.value!.artist,
-                album: currentSong.value!.album,
-                coverUrl: currentSong.value!.coverUrl,
+                title: activeSong.title,
+                artist: activeSong.artist,
+                album: activeSong.album,
+                coverUrl: activeSong.coverUrl,
                 position: e.position,
-                duration: currentSong.value!.duration,
+                duration: activeSong.duration,
                 isPlaying: true,
               );
             }
@@ -208,9 +216,9 @@ class PlayerController {
 
     lyrics.getLyrics(title, artist).then((res) {
       if (_isDisposed || reqId != _lyricsReqId) return;
+      isLoadingLyrics.value = false;
       final song = currentSong.value;
       if (song != null && song.title == title && song.artist == artist) {
-        isLoadingLyrics.value = false;
         currentSong.value = song.copyWith(
           syncedLyrics: res['synced'] ?? '',
           plainLyrics: res['plain'] ?? '',
@@ -230,9 +238,9 @@ class PlayerController {
 
     meaningService.getMeaning(title, artist).then((meaning) {
       if (_isDisposed || reqId != _meaningReqId) return;
+      isLoadingMeaning.value = false;
       final song = currentSong.value;
       if (song != null && song.title == title && song.artist == artist) {
-        isLoadingMeaning.value = false;
         currentMeaning.value = meaning;
       }
     }).catchError((_) {
@@ -268,7 +276,10 @@ class PlayerController {
   void toggleKaraoke() {
     final next = !showKaraoke.value;
     showKaraoke.value = next;
-    if (next && currentSong.value != null && currentSong.value!.lyrics.isEmpty) {
+    if (next &&
+        currentSong.value != null &&
+        currentSong.value!.lyrics.isEmpty &&
+        !isLoadingLyrics.value) {
       fetchLyrics(currentSong.value!.title, currentSong.value!.artist);
     }
   }
@@ -333,9 +344,9 @@ class PlayerController {
               .timeout(const Duration(milliseconds: 250));
         } catch (_) {}
       }
-      // 3. Limpiar presencia de Discord y quitar icono de la bandeja (sin bloquear en Discord_Shutdown).
+      // 3. Limpiar presencia de Discord y quitar icono de la bandeja (esperar destroy para evitar icono fantasma).
       discord.clear();
-      tray.dispose();
+      await tray.dispose().timeout(const Duration(milliseconds: 500), onTimeout: () {});
       // 4. Terminar el proceso inmediatamente para evitar deadlocks COM/Discord_Shutdown en el hilo UI.
       exit(0);
     }
