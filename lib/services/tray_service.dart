@@ -1,24 +1,37 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:ui';
 import 'package:path/path.dart' as p;
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../controllers/player_controller.dart';
+import 'window_bounds_store.dart';
 
 /// Servicio de Bandeja del Sistema (System Tray) y Gestión de Ventana.
 /// Permite minimizar a la bandeja al cerrar, restaurar la app y controlar música desde el tray.
 class TrayService with TrayListener, WindowListener {
   final PlayerController controller;
+  final FileWindowBoundsStore _boundsStore;
+  Timer? _boundsDebounce;
   bool _isInitialized = false;
   Future<void> Function()? onCloseRequested;
 
-  TrayService({required this.controller});
+  TrayService({required this.controller, FileWindowBoundsStore? boundsStore})
+      : _boundsStore = boundsStore ?? FileWindowBoundsStore.defaultLocation();
 
   Future<void> initialize() async {
     if (!Platform.isWindows) return;
 
     try {
       await windowManager.ensureInitialized();
+      final savedBounds = await _boundsStore.load();
+      if (savedBounds != null) {
+        await windowManager.setSize(Size(savedBounds.width, savedBounds.height));
+        if (savedBounds.x != null && savedBounds.y != null) {
+          await windowManager.setPosition(Offset(savedBounds.x!, savedBounds.y!));
+        }
+      }
       windowManager.addListener(this);
 
       trayManager.addListener(this);
@@ -117,6 +130,24 @@ class TrayService with TrayListener, WindowListener {
     }
   }
 
+  void _scheduleSaveBounds() {
+    if (!_isInitialized) return;
+    _boundsDebounce?.cancel();
+    _boundsDebounce = Timer(const Duration(milliseconds: 500), () async {
+      try {
+        if (await windowManager.isMinimized() || await windowManager.isMaximized()) return;
+        final bounds = await windowManager.getBounds();
+        await _boundsStore.save(bounds);
+      } catch (_) {}
+    });
+  }
+
+  @override
+  void onWindowResized() => _scheduleSaveBounds();
+
+  @override
+  void onWindowMoved() => _scheduleSaveBounds();
+
   @override
   void onWindowClose() async {
     if (onCloseRequested != null) {
@@ -129,6 +160,7 @@ class TrayService with TrayListener, WindowListener {
   Future<void> dispose() async {
     if (!_isInitialized) return;
     _isInitialized = false;
+    _boundsDebounce?.cancel();
     trayManager.removeListener(this);
     windowManager.removeListener(this);
     try {

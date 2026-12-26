@@ -230,8 +230,21 @@ class YTMBridge {
     }
   }
 
+  // Auto-confirm YouTube Music idle prompt ("Continue watching?" / "Still listening?")
+  function autoConfirmIdlePrompt() {
+    try {
+      const btn = document.querySelector('ytmusic-you-there-renderer tp-yt-paper-button')
+               || document.querySelector('ytmusic-you-there-renderer button')
+               || document.querySelector('tp-yt-paper-dialog ytmusic-you-there-renderer #button');
+      if (btn && btn.offsetParent !== null) {
+        btn.click();
+      }
+    } catch (e) {}
+  }
+
   // Polling ligero (cada 600ms) para detectar cambios de tema en listas
   setInterval(function() {
+    autoConfirmIdlePrompt();
     attachNativeVideoListeners();
     checkAndNotify(false);
   }, 600);
