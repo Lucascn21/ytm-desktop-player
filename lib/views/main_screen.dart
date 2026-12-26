@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../controllers/pill_controller.dart';
 import '../controllers/player_controller.dart';
+import '../services/pill_position_store.dart';
 import 'widgets/close_confirmation_dialog.dart';
 import 'widgets/floating_island_pill.dart';
 import 'widgets/karaoke_view.dart';
@@ -18,7 +19,7 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   final PlayerController _player = PlayerController();
-  final PillController _pill = PillController();
+  final PillController _pill = PillController(store: FilePillPositionStore.defaultLocation());
 
   bool _closeDialogOpen = false;
 
@@ -45,6 +46,7 @@ class _MainScreenState extends State<MainScreen> {
       }
     };
     _player.initialize();
+    _pill.load();
   }
 
   @override
@@ -74,7 +76,9 @@ class _MainScreenState extends State<MainScreen> {
         child: LayoutBuilder(
         builder: (context, constraints) {
           final windowSize = Size(constraints.maxWidth, constraints.maxHeight);
-          _pill.ensureInitialized(windowSize);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _pill.ensureInitialized(windowSize);
+          });
 
           return Stack(
             children: [
@@ -149,6 +153,7 @@ class _MainScreenState extends State<MainScreen> {
                         cursor: SystemMouseCursors.grab,
                         child: GestureDetector(
                           onPanUpdate: (details) => _pill.onPanUpdate(details.delta, windowSize),
+                          onPanEnd: (_) => _pill.onPanEnd(),
                           child: FloatingIslandPill(controller: _player),
                         ),
                       ),
