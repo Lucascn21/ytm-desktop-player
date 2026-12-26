@@ -67,31 +67,32 @@ class YTMBridge {
     let duration = 0;
     let position = 0;
 
-    const timeInfoEl = document.querySelector('ytmusic-player-bar .time-info') || document.querySelector('.time-info');
-    if (timeInfoEl && timeInfoEl.textContent) {
-      const parts = timeInfoEl.textContent.trim().split('/');
-      if (parts.length === 2) {
-        function parseSecs(str) {
-          const s = str.trim().split(':').map(Number);
-          if (s.length === 2 && !isNaN(s[0]) && !isNaN(s[1])) return (s[0] * 60) + s[1];
-          if (s.length === 3 && !isNaN(s[0]) && !isNaN(s[1]) && !isNaN(s[2])) return (s[0] * 3600) + (s[1] * 60) + s[2];
-          return 0;
-        }
-        position = parseSecs(parts[0]);
-        duration = parseSecs(parts[1]);
-      }
-    }
-
     const video = document.querySelector('ytmusic-player video, #player video') || document.querySelector('video');
     if (video && isFinite(video.currentTime) && isFinite(video.duration) && video.duration > 0) {
-      // Use the HTML5 video clock directly to avoid .time-info rounding jitter (forward/backward snaps).
+      // Use the HTML5 video clock directly to avoid .time-info rounding jitter and redundant DOM parsing.
       position = video.currentTime;
       duration = video.duration;
-    } else if (video && isFinite(video.currentTime) && !position) {
-      position = video.currentTime;
-    }
-    if (!duration && video && isFinite(video.duration)) {
-      duration = video.duration;
+    } else {
+      const timeInfoEl = document.querySelector('ytmusic-player-bar .time-info') || document.querySelector('.time-info');
+      if (timeInfoEl && timeInfoEl.textContent) {
+        const parts = timeInfoEl.textContent.trim().split('/');
+        if (parts.length === 2) {
+          function parseSecs(str) {
+            const s = str.trim().split(':').map(Number);
+            if (s.length === 2 && !isNaN(s[0]) && !isNaN(s[1])) return (s[0] * 60) + s[1];
+            if (s.length === 3 && !isNaN(s[0]) && !isNaN(s[1]) && !isNaN(s[2])) return (s[0] * 3600) + (s[1] * 60) + s[2];
+            return 0;
+          }
+          position = parseSecs(parts[0]);
+          duration = parseSecs(parts[1]);
+        }
+      }
+      if (video && isFinite(video.currentTime) && !position) {
+        position = video.currentTime;
+      }
+      if (!duration && video && isFinite(video.duration)) {
+        duration = video.duration;
+      }
     }
 
     // Detección estricta y fiable de reproducción
@@ -180,17 +181,29 @@ class YTMBridge {
     } catch (e) {}
   }
 
-  function checkAndNotify() {
+  let lastStateSig = '';
+  let lastTickSentMs = 0;
+
+  function checkAndNotify(force) {
     const info = getTrackInfo();
     if (!info.title) return;
 
     const sig = info.title + '|' + info.artist;
     if (sig !== lastTrackSig) {
       lastTrackSig = sig;
+      lastStateSig = sig + '|' + info.isPlaying + '|' + info.likeStatus + '|' + info.isShuffle + '|' + info.repeatMode + '|' + info.volume + '|' + info.isMuted + '|' + Math.round(info.position * 4);
+      lastTickSentMs = Date.now();
       postToFlutter('track_change', info);
-    } else {
-      postToFlutter('playback_tick', info);
+      return;
     }
+
+    const stateSig = sig + '|' + info.isPlaying + '|' + info.likeStatus + '|' + info.isShuffle + '|' + info.repeatMode + '|' + info.volume + '|' + info.isMuted + '|' + Math.round(info.position * 4);
+    if (!force && !info.isPlaying && stateSig === lastStateSig) return;
+    if (!force && stateSig === lastStateSig && (Date.now() - lastTickSentMs) < 250) return;
+
+    lastStateSig = stateSig;
+    lastTickSentMs = Date.now();
+    postToFlutter('playback_tick', info);
   }
 
   // 2. Eventos nativos del elemento de video HTML5 (Cero lag de reacción)
@@ -198,25 +211,19 @@ class YTMBridge {
     const video = document.querySelector('video');
     if (video && !video.__ytmListenersAttached) {
       video.__ytmListenersAttached = true;
-      video.addEventListener('play', checkAndNotify);
-      video.addEventListener('pause', checkAndNotify);
-      video.addEventListener('ended', checkAndNotify);
-      video.addEventListener('seeked', checkAndNotify);
-      video.addEventListener('volumechange', function() {
-        const info = getTrackInfo();
-        if (info.title) postToFlutter('playback_tick', info);
-      });
-      video.addEventListener('timeupdate', function() {
-        const info = getTrackInfo();
-        if (info.title) postToFlutter('playback_tick', info);
-      });
+      video.addEventListener('play', function() { checkAndNotify(true); });
+      video.addEventListener('pause', function() { checkAndNotify(true); });
+      video.addEventListener('ended', function() { checkAndNotify(true); });
+      video.addEventListener('seeked', function() { checkAndNotify(true); });
+      video.addEventListener('volumechange', function() { checkAndNotify(true); });
+      video.addEventListener('timeupdate', function() { checkAndNotify(false); });
     }
   }
 
   // Polling ligero (cada 600ms) para detectar cambios de tema en listas
   setInterval(function() {
     attachNativeVideoListeners();
-    checkAndNotify();
+    checkAndNotify(false);
   }, 600);
 
   // Atajo global de barra espaciadora para Play/Pause cuando WebView2 tiene foco
@@ -247,12 +254,14 @@ class YTMBridge {
     window.__ytmSidebarWheelHooked = true;
     window.__ytmMouseX = -1;
     window.__ytmMouseY = -1;
-    const trackMouse = function(ev) {
+    let cachedScroller = null;
+    let cachedAtX = -9999;
+    let cachedAtY = -9999;
+
+    window.addEventListener('pointermove', function(ev) {
       window.__ytmMouseX = ev.clientX;
       window.__ytmMouseY = ev.clientY;
-    };
-    window.addEventListener('pointermove', trackMouse, { passive: true, capture: true });
-    window.addEventListener('mousemove', trackMouse, { passive: true, capture: true });
+    }, { passive: true, capture: true });
 
     window.addEventListener('wheel', function(e) {
       if (e.ctrlKey || e.metaKey || e.deltaY === 0) return;
@@ -260,20 +269,27 @@ class YTMBridge {
       const my = window.__ytmMouseY >= 0 ? window.__ytmMouseY : e.clientY;
       if (mx < 0 || my < 0 || !document.elementsFromPoint) return;
 
-      const els = document.elementsFromPoint(mx, my);
       let scroller = null;
-      for (let i = 0; i < els.length; i++) {
-        const node = els[i];
-        if (!node || node.nodeType !== 1) continue;
-        const tag = (node.tagName || '').toUpperCase();
-        if (tag === 'HTML' || tag === 'BODY') continue;
-        if (node.scrollHeight > node.clientHeight + 1) {
-          const ov = getComputedStyle(node).overflowY;
-          if (ov === 'auto' || ov === 'scroll' || ov === 'overlay') {
-            scroller = node;
-            break;
+      if (cachedScroller && cachedScroller.isConnected && cachedAtX === mx && cachedAtY === my) {
+        scroller = cachedScroller;
+      } else {
+        const els = document.elementsFromPoint(mx, my);
+        for (let i = 0; i < els.length; i++) {
+          const node = els[i];
+          if (!node || node.nodeType !== 1) continue;
+          const tag = (node.tagName || '').toUpperCase();
+          if (tag === 'HTML' || tag === 'BODY') continue;
+          if (node.scrollHeight > node.clientHeight + 1) {
+            const ov = getComputedStyle(node).overflowY;
+            if (ov === 'auto' || ov === 'scroll' || ov === 'overlay') {
+              scroller = node;
+              break;
+            }
           }
         }
+        cachedScroller = scroller;
+        cachedAtX = mx;
+        cachedAtY = my;
       }
       if (!scroller) return;
 

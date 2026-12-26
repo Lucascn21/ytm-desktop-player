@@ -15,9 +15,12 @@ class BottomPlayerBar extends StatelessWidget {
 
   const BottomPlayerBar({super.key, required this.controller, required this.song});
 
-  Widget _buildCoverAndTitle({bool compact = false}) {
+  Widget _buildCoverAndTitle(BuildContext context, {bool compact = false}) {
     final coverSize = compact ? 38.0 : 48.0;
     final hasValidCover = isValidHttpsImageUrl(song.coverUrl);
+
+    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+    final decodeSize = (coverSize * pixelRatio).round();
 
     return Row(
       mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
@@ -29,6 +32,8 @@ class BottomPlayerBar extends StatelessWidget {
                   song.coverUrl,
                   width: coverSize,
                   height: coverSize,
+                  cacheWidth: decodeSize,
+                  cacheHeight: decodeSize,
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => Container(width: coverSize, height: coverSize, color: Colors.white10),
                 )
@@ -85,14 +90,14 @@ class BottomPlayerBar extends StatelessWidget {
     );
   }
 
-  Widget _buildMobileLayout() {
+  Widget _buildMobileLayout(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         PlayerProgressBar(controller: controller, maxDuration: song.duration),
         Row(
           children: [
-            Expanded(child: _buildCoverAndTitle(compact: true)),
+            Expanded(child: _buildCoverAndTitle(context, compact: true)),
             IconButton(
               tooltip: 'Previous track',
               icon: const Icon(Icons.skip_previous_rounded, color: Colors.white70, size: 22),
@@ -123,10 +128,10 @@ class BottomPlayerBar extends StatelessWidget {
     );
   }
 
-  Widget _buildDesktopLayout() {
+  Widget _buildDesktopLayout(BuildContext context) {
     return Row(
       children: [
-        SizedBox(width: 250, child: _buildCoverAndTitle()),
+        SizedBox(width: 250, child: _buildCoverAndTitle(context)),
         Expanded(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -165,7 +170,9 @@ class BottomPlayerBar extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          return constraints.maxWidth < 650 ? _buildMobileLayout() : SizedBox(height: 84, child: _buildDesktopLayout());
+          return constraints.maxWidth < 650
+              ? _buildMobileLayout(context)
+              : SizedBox(height: 84, child: _buildDesktopLayout(context));
         },
       ),
     );

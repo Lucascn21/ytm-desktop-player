@@ -53,7 +53,8 @@ class SongInfo {
     required this.isPlaying,
     this.syncedLyrics = '',
     this.plainLyrics = '',
-  }) : lyrics = LyricLine.parseLrc(syncedLyrics);
+    List<LyricLine>? lyrics,
+  }) : lyrics = lyrics ?? LyricLine.parseLrc(syncedLyrics);
 
   SongInfo copyWith({
     String? title,
@@ -66,6 +67,10 @@ class SongInfo {
     String? syncedLyrics,
     String? plainLyrics,
   }) {
+    final nextSynced = syncedLyrics ?? this.syncedLyrics;
+    final nextLyrics = syncedLyrics != null && syncedLyrics != this.syncedLyrics
+        ? LyricLine.parseLrc(nextSynced)
+        : lyrics;
     return SongInfo(
       title: title ?? this.title,
       artist: artist ?? this.artist,
@@ -74,8 +79,9 @@ class SongInfo {
       duration: duration ?? this.duration,
       position: position ?? this.position,
       isPlaying: isPlaying ?? this.isPlaying,
-      syncedLyrics: syncedLyrics ?? this.syncedLyrics,
+      syncedLyrics: nextSynced,
       plainLyrics: plainLyrics ?? this.plainLyrics,
+      lyrics: nextLyrics,
     );
   }
 

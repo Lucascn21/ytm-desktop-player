@@ -92,6 +92,8 @@ class KaraokeCoverPanel extends StatelessWidget {
                     song.coverUrl,
                     width: 280,
                     height: 280,
+                    cacheWidth: (280 * MediaQuery.devicePixelRatioOf(context)).round(),
+                    cacheHeight: (280 * MediaQuery.devicePixelRatioOf(context)).round(),
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => Container(
                       width: 280,

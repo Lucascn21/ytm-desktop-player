@@ -75,7 +75,7 @@ class WavyProgressPainter extends CustomPainter {
         canvas.drawLine(Offset(startX, centerY), Offset(activeStopX, centerY), activePaint);
       } else {
         final path = Path();
-        const step = 2.0;
+        const step = 4.0;
         for (double x = startX; x <= activeStopX; x += step) {
           final dx = x - startX;
           final y = centerY + amp * math.sin((dx / waveLength) * 2 * math.pi - phase);
