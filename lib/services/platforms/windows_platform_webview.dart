@@ -22,6 +22,7 @@ class WindowsPlatformWebView implements PlatformWebView {
     required void Function(dynamic rawMsg) onMessage,
     void Function(String error)? onError,
   }) async {
+    var controllerInitialized = false;
     try {
       final localAppData = Platform.environment['LOCALAPPDATA']?.trim() ?? '';
       if (localAppData.isEmpty) {
@@ -36,6 +37,7 @@ class WindowsPlatformWebView implements PlatformWebView {
       );
 
       await _controller.initialize();
+      controllerInitialized = true;
       _webMessageSub = _controller.webMessage.listen((msg) {
         if (_isDisposed) return;
         if (msg is String && msg.length > _maxMessageLength) return;
@@ -56,6 +58,15 @@ class WindowsPlatformWebView implements PlatformWebView {
       await _controller.loadUrl('https://music.youtube.com');
       _isInitialized = true;
     } catch (e) {
+      await _webMessageSub?.cancel();
+      _webMessageSub = null;
+      await _loadErrorSub?.cancel();
+      _loadErrorSub = null;
+      if (controllerInitialized) {
+        try {
+          await _controller.dispose();
+        } catch (_) {}
+      }
       onError?.call('Failed to initialize WebView2 on Windows: $e');
       rethrow;
     }
@@ -63,7 +74,7 @@ class WindowsPlatformWebView implements PlatformWebView {
 
   @override
   Future<void> executeScript(String script) async {
-    if (_isDisposed) return;
+    if (_isDisposed || !_isInitialized) return;
     try {
       await _controller.executeScript(script);
     } catch (_) {}
@@ -71,7 +82,7 @@ class WindowsPlatformWebView implements PlatformWebView {
 
   @override
   Future<void> loadUrl(String url) async {
-    if (_isDisposed) return;
+    if (_isDisposed || !_isInitialized) return;
     try {
       await _controller.loadUrl(url);
     } catch (_) {}

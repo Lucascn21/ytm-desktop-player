@@ -11,7 +11,7 @@ class SongConnectionsCard extends StatelessWidget {
 
   static bool isAllowedExternalUrl(String url) {
     final uri = Uri.tryParse(url.trim());
-    if (uri == null || uri.scheme != 'https') return false;
+    if (uri == null || uri.scheme != 'https' || uri.userInfo.isNotEmpty) return false;
     final host = uri.host.toLowerCase();
     return host == 'genius.com' || host == 'www.genius.com';
   }
@@ -30,12 +30,15 @@ class SongConnectionsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasGenres = meaning.genres.isNotEmpty;
     final hasSamples = meaning.samples.isNotEmpty || meaning.sampledIn.isNotEmpty;
+    if (!hasGenres && !hasSamples && meaning.pageviews <= 0 && meaning.geniusUrl.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     return Container(
       margin: const EdgeInsets.only(bottom: 24),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF16171E).withValues(alpha: 0.8),
+        color: AppColors.surfaceCard.withValues(alpha: 0.8),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
@@ -118,7 +121,7 @@ class SongConnectionsCard extends StatelessWidget {
               if (meaning.geniusUrl.isNotEmpty)
                 TextButton.icon(
                   style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFFFFCC00),
+                    foregroundColor: AppColors.geniusYellow,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   ),
                   onPressed: () => _openGeniusUrl(meaning.geniusUrl),

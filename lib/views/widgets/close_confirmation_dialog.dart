@@ -13,7 +13,7 @@ Future<void> showCloseConfirmationDialog({
     builder: (ctx) => AlertDialog(
       backgroundColor: AppColors.surfaceDialog,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
       ),
       title: const Text(
