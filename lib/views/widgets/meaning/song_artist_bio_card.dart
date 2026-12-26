@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../models/song_meaning.dart';
+import '../../theme/app_theme.dart';
 
 /// Tarjeta editorial para la biografía e historia del artista principal.
 class SongArtistBioCard extends StatelessWidget {
@@ -65,7 +66,8 @@ class SongArtistBioCard extends StatelessWidget {
                       'Biography & Musical Background',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.white.withValues(alpha: 0.45),
+                        height: 16 / 12,
+                        color: Colors.white.withValues(alpha: AppColors.textMutedAlpha),
                       ),
                     ),
                   ],

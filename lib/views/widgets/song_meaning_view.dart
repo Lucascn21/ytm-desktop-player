@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../controllers/player_controller.dart';
 import '../../models/song_info.dart';
 import '../../models/song_meaning.dart';
+import '../theme/app_theme.dart';
 import 'meaning/song_artist_bio_card.dart';
 import 'meaning/song_connections_card.dart';
 import 'meaning/song_credits_card.dart';
@@ -27,12 +28,12 @@ class SongMeaningView extends StatelessWidget {
           SizedBox(
             width: 32,
             height: 32,
-            child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFFFFCC00)),
+            child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.geniusYellow),
           ),
           SizedBox(height: 16),
           Text(
             'Searching story and editorial context on Genius...',
-            style: TextStyle(color: Colors.white60, fontSize: 13),
+            style: TextStyle(color: Colors.white70, fontSize: 14, height: 20 / 14),
           ),
         ],
       ),
@@ -44,7 +45,11 @@ class SongMeaningView extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.auto_stories_outlined, size: 48, color: Colors.white.withValues(alpha: 0.2)),
+          Icon(
+            Icons.auto_stories_outlined,
+            size: 48,
+            color: Colors.white.withValues(alpha: AppColors.iconSubtleAlpha),
+          ),
           const SizedBox(height: 14),
           Text(
             'No story found yet for "${song.title}".',

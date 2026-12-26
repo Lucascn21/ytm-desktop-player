@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../controllers/player_controller.dart';
+import '../theme/app_theme.dart';
 import 'pill_contextual_tabs.dart';
 
 /// Píldora flotante dinámica y unificada con glassmorphism.
@@ -18,17 +19,25 @@ class FloatingIslandPill extends StatelessWidget {
         child: Tooltip(
           message: isEnabled ? 'Discord RPC Active' : 'Discord RPC Disabled',
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
             child: Row(
               children: [
-                Icon(Icons.discord_rounded, size: 16, color: isEnabled ? const Color(0xFF5865F2) : Colors.white38),
+                Icon(
+                  Icons.discord_rounded,
+                  size: 16,
+                  color: isEnabled
+                      ? AppColors.discordBlurple
+                      : Colors.white.withValues(alpha: AppColors.iconInactiveAlpha),
+                ),
                 const SizedBox(width: 5),
                 Container(
                   width: 6,
                   height: 6,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: isEnabled ? const Color(0xFF23A55A) : Colors.white24,
+                    color: isEnabled
+                        ? AppColors.discordOnline
+                        : Colors.white.withValues(alpha: AppColors.iconSubtleAlpha),
                   ),
                 ),
               ],
@@ -48,11 +57,13 @@ class FloatingIslandPill extends StatelessWidget {
         child: Tooltip(
           message: audioOnly ? 'GPU Mode: Power saving' : 'GPU Mode: Standard',
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
             child: Icon(
               audioOnly ? Icons.energy_savings_leaf_rounded : Icons.energy_savings_leaf_outlined,
               size: 16,
-              color: audioOnly ? Colors.greenAccent : Colors.white38,
+              color: audioOnly
+                  ? Colors.greenAccent
+                  : Colors.white.withValues(alpha: AppColors.iconInactiveAlpha),
             ),
           ),
         ),
@@ -65,7 +76,7 @@ class FloatingIslandPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(0xFF14151C).withValues(alpha: 0.94),
+        color: AppColors.surfaceBar.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(30),
         border: Border.all(color: Colors.white.withValues(alpha: 0.14), width: 1),
         boxShadow: [
@@ -79,9 +90,19 @@ class FloatingIslandPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4),
-            child: Icon(Icons.drag_indicator_rounded, size: 14, color: Colors.white24),
+          MouseRegion(
+            cursor: SystemMouseCursors.grab,
+            child: Tooltip(
+              message: 'Drag to move',
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+                child: Icon(
+                  Icons.drag_indicator_rounded,
+                  size: 14,
+                  color: Colors.white.withValues(alpha: AppColors.iconSubtleAlpha),
+                ),
+              ),
+            ),
           ),
           _buildDiscordButton(),
           Container(width: 1, height: 14, margin: const EdgeInsets.symmetric(horizontal: 4), color: Colors.white12),

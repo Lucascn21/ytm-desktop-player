@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../../models/song_meaning.dart';
+import '../../theme/app_theme.dart';
 
 /// Tarjeta de géneros, métricas de visitas y conexiones musicales (samples y remixes).
 class SongConnectionsCard extends StatelessWidget {
@@ -61,7 +62,13 @@ class SongConnectionsCard extends StatelessWidget {
                     ),
                     child: Text(
                       g,
-                      style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.8)),
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 16 / 11,
+                        letterSpacing: 0.5,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.white.withValues(alpha: 0.85),
+                      ),
                     ),
                   ),
               ],
@@ -91,11 +98,19 @@ class SongConnectionsCard extends StatelessWidget {
               if (meaning.pageviews > 0)
                 Row(
                   children: [
-                    Icon(Icons.visibility_outlined, size: 14, color: Colors.white.withValues(alpha: 0.45)),
+                    Icon(
+                      Icons.visibility_outlined,
+                      size: 14,
+                      color: Colors.white.withValues(alpha: AppColors.textMutedAlpha),
+                    ),
                     const SizedBox(width: 5),
                     Text(
                       '${meaning.pageviews} views on Genius',
-                      style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.45)),
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 16 / 12,
+                        color: Colors.white.withValues(alpha: AppColors.textMutedAlpha),
+                      ),
                     ),
                   ],
                 ),

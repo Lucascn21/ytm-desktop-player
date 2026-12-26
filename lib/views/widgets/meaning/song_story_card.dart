@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../models/song_meaning.dart';
+import '../../theme/app_theme.dart';
 
 /// Tarjeta editorial para la historia, significado y fecha de la canción.
 class SongStoryCard extends StatelessWidget {
@@ -48,10 +49,11 @@ class SongStoryCard extends StatelessWidget {
                     Text(
                       'Genius Verified Story',
                       style: TextStyle(
-                        color: Color(0xFFFFCC00),
+                        color: AppColors.geniusYellow,
                         fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.3,
+                        height: 16 / 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
                       ),
                     ),
                   ],
@@ -61,7 +63,11 @@ class SongStoryCard extends StatelessWidget {
               if (meaning.releaseDate.isNotEmpty)
                 Text(
                   meaning.releaseDate,
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.45), fontSize: 12),
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: AppColors.textMutedAlpha),
+                    fontSize: 12,
+                    height: 16 / 12,
+                  ),
                 ),
             ],
           ),
@@ -69,8 +75,8 @@ class SongStoryCard extends StatelessWidget {
           SelectableText(
             meaning.description,
             style: TextStyle(
-              fontSize: 15,
-              height: 1.75,
+              fontSize: 16,
+              height: 1.65,
               color: Colors.white.withValues(alpha: 0.92),
               letterSpacing: 0.2,
             ),

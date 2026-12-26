@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'views/main_screen.dart';
+import 'views/theme/app_theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,11 +15,7 @@ class YTMDesktopApp extends StatelessWidget {
     return MaterialApp(
       title: 'YouTube Music',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF0F0F12),
-        fontFamily: 'Segoe UI',
-      ),
+      theme: AppTheme.dark,
       home: const MainScreen(),
     );
   }

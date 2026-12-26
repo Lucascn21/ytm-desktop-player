@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../controllers/player_controller.dart';
+import '../theme/app_theme.dart';
 
 /// Botón interactivo de Like/Dislike de YouTube Music.
 class PlayerLikeButton extends StatelessWidget {
@@ -19,10 +20,12 @@ class PlayerLikeButton extends StatelessWidget {
             onTap: controller.toggleLike,
             borderRadius: BorderRadius.circular(16),
             child: Padding(
-              padding: const EdgeInsets.all(4),
+              padding: const EdgeInsets.all(8),
               child: Icon(
                 isLiked ? Icons.thumb_up_alt_rounded : Icons.thumb_up_alt_outlined,
-                color: isLiked ? const Color(0xFFFF0033) : Colors.white38,
+                color: isLiked
+                    ? AppColors.brandRed
+                    : Colors.white.withValues(alpha: AppColors.iconInactiveAlpha),
                 size: 16,
               ),
             ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../controllers/player_controller.dart';
 import '../../models/song_info.dart';
+import '../theme/app_theme.dart';
 
 /// Lista reactiva de letras sincronizadas con desplazamiento automático suave.
 class KaraokeLyricsList extends StatefulWidget {
@@ -34,8 +35,8 @@ class _KaraokeLyricsListState extends State<KaraokeLyricsList> {
         final target = activeIdx * 60.0 - 160.0;
         _scrollController.animateTo(
           target > 0 ? target : 0,
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeOutCubic,
+          duration: AppMotion.emphasized,
+          curve: AppMotion.spatialCurve,
         );
       }
     }
@@ -53,7 +54,11 @@ class _KaraokeLyricsListState extends State<KaraokeLyricsList> {
             Text(
               song.plainLyrics.isNotEmpty ? song.plainLyrics : 'Lyrics are not available for this track.',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 15, color: Colors.white54, height: 1.8),
+              style: TextStyle(
+                fontSize: 16,
+                color: Colors.white.withValues(alpha: AppColors.textSecondaryAlpha),
+                height: 1.75,
+              ),
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
@@ -91,11 +96,14 @@ class _KaraokeLyricsListState extends State<KaraokeLyricsList> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
                   child: AnimatedDefaultTextStyle(
-                    duration: const Duration(milliseconds: 300),
+                    duration: AppMotion.standard,
+                    curve: AppMotion.spatialCurve,
                     style: TextStyle(
                       fontSize: isActive ? 26 : 18,
                       fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                      color: isActive ? Colors.white : Colors.white.withValues(alpha: 0.25),
+                      color: isActive
+                          ? Colors.white
+                          : Colors.white.withValues(alpha: AppColors.lyricInactiveAlpha),
                       height: 1.4,
                     ),
                     child: Text(song.lyrics[i].text),

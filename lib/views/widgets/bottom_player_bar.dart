@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../controllers/player_controller.dart';
 import '../../models/song_info.dart';
+import '../theme/app_theme.dart';
 import 'playback_action_controls.dart';
 import 'player_like_button.dart';
 import 'player_progress_bar.dart';
@@ -41,7 +42,13 @@ class BottomPlayerBar extends StatelessWidget {
                       song.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        height: 20 / 14,
+                        letterSpacing: 0.1,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -52,7 +59,13 @@ class BottomPlayerBar extends StatelessWidget {
                 song.artist,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.6)),
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 16 / 11,
+                  letterSpacing: 0.5,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white.withValues(alpha: AppColors.textMutedAlpha),
+                ),
               ),
             ],
           ),
@@ -70,23 +83,27 @@ class BottomPlayerBar extends StatelessWidget {
           children: [
             Expanded(child: _buildCoverAndTitle(compact: true)),
             IconButton(
+              tooltip: 'Previous track',
               icon: const Icon(Icons.skip_previous_rounded, color: Colors.white70, size: 22),
               onPressed: controller.previousTrack,
             ),
             ValueListenableBuilder<bool>(
               valueListenable: controller.isPlaying,
               builder: (context, playing, _) => IconButton(
+                tooltip: playing ? 'Pause' : 'Play',
                 icon: Icon(playing ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded,
                     color: Colors.white, size: 30),
                 onPressed: controller.togglePlayPause,
               ),
             ),
             IconButton(
+              tooltip: 'Next track',
               icon: const Icon(Icons.skip_next_rounded, color: Colors.white70, size: 22),
               onPressed: controller.nextTrack,
             ),
             IconButton(
-              icon: const Icon(Icons.open_in_browser_rounded, color: Colors.white60, size: 20),
+              tooltip: 'Back to web player',
+              icon: const Icon(Icons.open_in_browser_rounded, color: Colors.white70, size: 20),
               onPressed: controller.toggleKaraoke,
             ),
           ],
@@ -132,7 +149,7 @@ class BottomPlayerBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFF14151A),
+        color: AppColors.surfaceBar,
         border: Border(top: BorderSide(color: Colors.white.withValues(alpha: 0.06), width: 1)),
       ),
       child: LayoutBuilder(

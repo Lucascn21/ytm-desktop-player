@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../controllers/player_controller.dart';
+import '../theme/app_theme.dart';
 
 /// Controles centrales de reproducción (Shuffle, Anterior, Play/Pause, Siguiente, Repeat).
 class PlaybackActionControls extends StatelessWidget {
@@ -18,13 +19,16 @@ class PlaybackActionControls extends StatelessWidget {
             tooltip: 'Shuffle',
             icon: Icon(
               Icons.shuffle_rounded,
-              color: shuffle ? const Color(0xFFFF0033) : Colors.white38,
+              color: shuffle
+                  ? AppColors.brandRed
+                  : Colors.white.withValues(alpha: AppColors.iconInactiveAlpha),
               size: 20,
             ),
             onPressed: controller.toggleShuffle,
           ),
         ),
         IconButton(
+          tooltip: 'Previous track',
           icon: const Icon(Icons.skip_previous_rounded, color: Colors.white, size: 24),
           onPressed: controller.previousTrack,
         ),
@@ -32,17 +36,24 @@ class PlaybackActionControls extends StatelessWidget {
         ValueListenableBuilder<bool>(
           valueListenable: controller.isPlaying,
           builder: (context, isPlaying, _) {
-            return InkWell(
-              onTap: controller.togglePlayPause,
-              borderRadius: BorderRadius.circular(24),
-              child: Container(
-                width: 38,
-                height: 38,
-                decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
-                child: Icon(
-                  isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                  color: Colors.black,
-                  size: 24,
+            return Tooltip(
+              message: isPlaying ? 'Pause' : 'Play',
+              child: Semantics(
+                button: true,
+                label: isPlaying ? 'Pause' : 'Play',
+                child: InkWell(
+                  onTap: controller.togglePlayPause,
+                  borderRadius: BorderRadius.circular(24),
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                    child: Icon(
+                      isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                      color: Colors.black,
+                      size: 26,
+                    ),
+                  ),
                 ),
               ),
             );
@@ -50,6 +61,7 @@ class PlaybackActionControls extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         IconButton(
+          tooltip: 'Next track',
           icon: const Icon(Icons.skip_next_rounded, color: Colors.white, size: 24),
           onPressed: controller.nextTrack,
         ),
@@ -62,7 +74,9 @@ class PlaybackActionControls extends StatelessWidget {
               tooltip: isOne ? 'Repeat one' : 'Repeat all',
               icon: Icon(
                 isOne ? Icons.repeat_one_rounded : Icons.repeat_rounded,
-                color: isRepeat ? const Color(0xFFFF0033) : Colors.white38,
+                color: isRepeat
+                    ? AppColors.brandRed
+                    : Colors.white.withValues(alpha: AppColors.iconInactiveAlpha),
                 size: 20,
               ),
               onPressed: controller.toggleRepeat,

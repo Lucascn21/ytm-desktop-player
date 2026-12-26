@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../controllers/player_controller.dart';
+import '../theme/app_theme.dart';
 
 /// Barra de progreso y tiempo de reproducción con scrubber interactivo.
 class PlayerProgressBar extends StatefulWidget {
@@ -32,6 +33,15 @@ class _PlayerProgressBarState extends State<PlayerProgressBar> {
   Widget build(BuildContext context) {
     final maxDuration = widget.maxDuration > 0 ? widget.maxDuration : 1.0;
 
+    final timestampStyle = TextStyle(
+      fontSize: 11,
+      height: 16 / 11,
+      fontWeight: FontWeight.w500,
+      letterSpacing: 0.5,
+      color: Colors.white.withValues(alpha: 0.68),
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+
     return ValueListenableBuilder<double>(
       valueListenable: widget.controller.playbackPosition,
       builder: (context, position, _) {
@@ -39,17 +49,14 @@ class _PlayerProgressBarState extends State<PlayerProgressBar> {
 
         return Row(
           children: [
-            Text(
-              _formatTime(currentPos),
-              style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.5)),
-            ),
+            Text(_formatTime(currentPos), style: timestampStyle),
             Expanded(
               child: SliderTheme(
                 data: SliderTheme.of(context).copyWith(
                   trackHeight: 3,
                   thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
                   overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-                  activeTrackColor: const Color(0xFFFF0033),
+                  activeTrackColor: AppColors.brandRed,
                   inactiveTrackColor: Colors.white12,
                   thumbColor: Colors.white,
                 ),
@@ -69,10 +76,7 @@ class _PlayerProgressBarState extends State<PlayerProgressBar> {
                 ),
               ),
             ),
-            Text(
-              _formatTime(maxDuration),
-              style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.5)),
-            ),
+            Text(_formatTime(maxDuration), style: timestampStyle),
           ],
         );
       },

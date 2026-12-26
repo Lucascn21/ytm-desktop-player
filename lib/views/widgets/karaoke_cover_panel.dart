@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../controllers/player_controller.dart';
 import '../../models/song_info.dart';
+import '../theme/app_theme.dart';
 
 /// Panel izquierdo de la vista Karaoke con carátula HD, título y metadata.
 class KaraokeCoverPanel extends StatelessWidget {
@@ -25,11 +26,11 @@ class KaraokeCoverPanel extends StatelessWidget {
               tooltip: isLiked ? 'Remove like' : 'Like',
               style: IconButton.styleFrom(
                 backgroundColor:
-                    isLiked ? const Color(0xFFFF0033).withValues(alpha: 0.15) : Colors.white.withValues(alpha: 0.05),
+                    isLiked ? AppColors.brandRed.withValues(alpha: 0.15) : Colors.white.withValues(alpha: 0.05),
               ),
               icon: Icon(
                 isLiked ? Icons.thumb_up_alt_rounded : Icons.thumb_up_alt_outlined,
-                color: isLiked ? const Color(0xFFFF0033) : Colors.white70,
+                color: isLiked ? AppColors.brandRed : Colors.white70,
                 size: 18,
               ),
               onPressed: controller.toggleLike,
@@ -71,7 +72,7 @@ class KaraokeCoverPanel extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: Colors.redAccent.withValues(alpha: 0.18),
+                color: AppColors.brandRed.withValues(alpha: 0.18),
                 blurRadius: 36,
                 spreadRadius: 4,
                 offset: const Offset(0, 12),
@@ -94,7 +95,11 @@ class KaraokeCoverPanel extends StatelessWidget {
                 width: 280,
                 height: 280,
                 color: Colors.white10,
-                child: const Icon(Icons.music_note, size: 72, color: Colors.white24),
+                child: Icon(
+                  Icons.music_note,
+                  size: 72,
+                  color: Colors.white.withValues(alpha: AppColors.iconSubtleAlpha),
+                ),
               ),
             ),
           ),
@@ -105,13 +110,17 @@ class KaraokeCoverPanel extends StatelessWidget {
           textAlign: TextAlign.center,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
+          style: const TextStyle(fontSize: 22, height: 28 / 22, fontWeight: FontWeight.bold, color: Colors.white),
         ),
         const SizedBox(height: 8),
         Text(
           song.artist,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 15, color: Colors.white.withValues(alpha: 0.6)),
+          style: TextStyle(
+            fontSize: 16,
+            height: 24 / 16,
+            color: Colors.white.withValues(alpha: AppColors.textSecondaryAlpha),
+          ),
         ),
         const SizedBox(height: 14),
         _buildLikeDislikeRow(),
@@ -119,18 +128,25 @@ class KaraokeCoverPanel extends StatelessWidget {
           valueListenable: controller.isLoadingLyrics,
           builder: (context, isLoading, _) {
             if (!isLoading) return const SizedBox.shrink();
-            return const Padding(
-              padding: EdgeInsets.only(top: 14),
+            return Padding(
+              padding: const EdgeInsets.only(top: 14),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  SizedBox(
+                  const SizedBox(
                     width: 14,
                     height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFFF0033)),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brandRed),
                   ),
-                  SizedBox(width: 8),
-                  Text('Syncing lyrics...', style: TextStyle(fontSize: 12, color: Colors.white38)),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Syncing lyrics...',
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 16 / 12,
+                      color: Colors.white.withValues(alpha: 0.68),
+                    ),
+                  ),
                 ],
               ),
             );

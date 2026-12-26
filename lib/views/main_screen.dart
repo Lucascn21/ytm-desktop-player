@@ -7,6 +7,7 @@ import '../services/pill_position_store.dart';
 import 'widgets/close_confirmation_dialog.dart';
 import 'widgets/floating_island_pill.dart';
 import 'widgets/karaoke_view.dart';
+import 'theme/app_theme.dart';
 
 /// Pantalla principal modular y de alto rendimiento.
 /// Orquesta la vista web de YouTube Music, el overlay de letras y la píldora flotante arrastrable.
@@ -124,11 +125,11 @@ class _MainScreenState extends State<MainScreen> {
                     builder: (context, song, _) {
                       if (song == null) {
                         return Container(
-                          color: const Color(0xFF0D0E12),
-                          child: const Center(
+                          color: AppColors.background,
+                          child: Center(
                             child: Text(
                               'Play a track on YouTube Music to view lyrics.',
-                              style: TextStyle(color: Colors.white38),
+                              style: TextStyle(color: Colors.white.withValues(alpha: 0.68)),
                             ),
                           ),
                         );
@@ -149,13 +150,10 @@ class _MainScreenState extends State<MainScreen> {
                     left: pos.dx,
                     top: pos.dy,
                     child: RepaintBoundary(
-                      child: MouseRegion(
-                        cursor: SystemMouseCursors.grab,
-                        child: GestureDetector(
-                          onPanUpdate: (details) => _pill.onPanUpdate(details.delta, windowSize),
-                          onPanEnd: (_) => _pill.onPanEnd(),
-                          child: FloatingIslandPill(controller: _player),
-                        ),
+                      child: GestureDetector(
+                        onPanUpdate: (details) => _pill.onPanUpdate(details.delta, windowSize),
+                        onPanEnd: (_) => _pill.onPanEnd(),
+                        child: FloatingIslandPill(controller: _player),
                       ),
                     ),
                   );

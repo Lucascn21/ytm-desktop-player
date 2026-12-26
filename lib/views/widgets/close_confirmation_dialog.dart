@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
+import '../theme/app_theme.dart';
 
 /// Dark confirmation dialog shown when the user clicks the window close button.
 Future<void> showCloseConfirmationDialog({
@@ -10,18 +11,18 @@ Future<void> showCloseConfirmationDialog({
     context: context,
     barrierDismissible: true,
     builder: (ctx) => AlertDialog(
-      backgroundColor: const Color(0xFF1A1B22),
+      backgroundColor: AppColors.surfaceDialog,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
       ),
       title: const Text(
         'Close YTM Desktop Player?',
-        style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600),
+        style: TextStyle(color: Colors.white, fontSize: 16, height: 24 / 16, fontWeight: FontWeight.w600),
       ),
-      content: const Text(
+      content: Text(
         'Would you like to minimize to the system tray or exit completely?',
-        style: TextStyle(color: Colors.white70, fontSize: 14),
+        style: TextStyle(color: Colors.white.withValues(alpha: AppColors.textSecondaryAlpha), fontSize: 14, height: 20 / 14),
       ),
       actions: [
         TextButton(
@@ -43,7 +44,7 @@ Future<void> showCloseConfirmationDialog({
         ),
         FilledButton(
           style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFFE50930),
+            backgroundColor: AppColors.brandRed,
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

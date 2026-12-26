@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../models/song_meaning.dart';
+import '../../theme/app_theme.dart';
 
 /// Tarjeta estructurada para créditos de composición, producción e instrumentación.
 class SongCreditsCard extends StatelessWidget {
@@ -23,14 +24,16 @@ class SongCreditsCard extends StatelessWidget {
                   TextSpan(
                     text: '$label: ',
                     style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.white.withValues(alpha: 0.5),
+                      fontSize: 14,
+                      height: 20 / 14,
+                      color: Colors.white.withValues(alpha: AppColors.textMutedAlpha),
                     ),
                   ),
                   TextSpan(
                     text: value,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
+                      height: 20 / 14,
                       fontWeight: FontWeight.w500,
                       color: Colors.white70,
                     ),
@@ -66,15 +69,16 @@ class SongCreditsCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.badge_outlined, size: 16, color: Colors.redAccent.withValues(alpha: 0.8)),
+              Icon(Icons.badge_outlined, size: 16, color: AppColors.brandRed.withValues(alpha: 0.85)),
               const SizedBox(width: 8),
               const Text(
                 'Credits & Production',
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: 16,
+                  height: 24 / 16,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
-                  letterSpacing: 0.2,
+                  letterSpacing: 0.15,
                 ),
               ),
             ],
