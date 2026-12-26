@@ -137,17 +137,20 @@ class _PlayerProgressBarState extends State<PlayerProgressBar> with TickerProvid
                         child: SizedBox(
                           height: 24,
                           width: double.infinity,
-                          child: AnimatedBuilder(
-                            animation: Listenable.merge([_phaseController, _amplitudeController]),
-                            builder: (context, _) => CustomPaint(
-                              painter: WavyProgressPainter(
-                                progress: progress,
-                                phase: _phaseController.value * 2 * math.pi,
-                                amplitudeFactor: _amplitudeController.value,
-                                isDragging: _isDragging,
-                                activeColor: AppColors.brandRed,
-                                inactiveColor: Colors.white.withValues(alpha: 0.16),
-                                handleColor: Colors.white,
+                          child: ValueListenableBuilder<Color>(
+                            valueListenable: widget.controller.albumAccent,
+                            builder: (context, accent, _) => AnimatedBuilder(
+                              animation: Listenable.merge([_phaseController, _amplitudeController]),
+                              builder: (context, _) => CustomPaint(
+                                painter: WavyProgressPainter(
+                                  progress: progress,
+                                  phase: _phaseController.value * 2 * math.pi,
+                                  amplitudeFactor: _amplitudeController.value,
+                                  isDragging: _isDragging,
+                                  activeColor: accent,
+                                  inactiveColor: Colors.white.withValues(alpha: 0.16),
+                                  handleColor: Colors.white,
+                                ),
                               ),
                             ),
                           ),

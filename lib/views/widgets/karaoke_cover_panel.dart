@@ -68,22 +68,28 @@ class KaraokeCoverPanel extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.brandRed.withValues(alpha: 0.18),
-                blurRadius: 36,
-                spreadRadius: 4,
-                offset: const Offset(0, 12),
-              ),
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.6),
-                blurRadius: 20,
-                offset: const Offset(0, 10),
-              ),
-            ],
+        ValueListenableBuilder<Color>(
+          valueListenable: controller.albumAccent,
+          builder: (context, accent, child) => AnimatedContainer(
+            duration: AppMotion.emphasized,
+            curve: AppMotion.effectsCurve,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: accent.withValues(alpha: 0.24),
+                  blurRadius: 36,
+                  spreadRadius: 4,
+                  offset: const Offset(0, 12),
+                ),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.6),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: child,
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(20),

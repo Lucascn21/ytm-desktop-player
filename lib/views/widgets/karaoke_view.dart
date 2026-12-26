@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../controllers/player_controller.dart';
 import '../../models/song_info.dart';
+import '../theme/app_theme.dart';
 import 'bottom_player_bar.dart';
 import 'karaoke_cover_panel.dart';
 import 'karaoke_lyrics_list.dart';
@@ -55,19 +56,28 @@ class KaraokeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment(-0.5, -0.3),
-          radius: 1.3,
-          colors: [
-            Color(0xFF1E1015),
-            Color(0xFF0F1015),
-            Color(0xFF0A0B0E),
-          ],
-          stops: [0.0, 0.55, 1.0],
-        ),
-      ),
+    return ValueListenableBuilder<Color>(
+      valueListenable: controller.albumAccent,
+      builder: (context, accent, child) {
+        final topGlow = Color.lerp(const Color(0xFF0F1015), accent, 0.16) ?? const Color(0xFF1E1015);
+        return AnimatedContainer(
+          duration: AppMotion.emphasized,
+          curve: AppMotion.effectsCurve,
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(-0.5, -0.3),
+              radius: 1.3,
+              colors: [
+                topGlow,
+                const Color(0xFF0F1015),
+                const Color(0xFF0A0B0E),
+              ],
+              stops: const [0.0, 0.55, 1.0],
+            ),
+          ),
+          child: child,
+        );
+      },
       child: Column(
         children: [
           Expanded(

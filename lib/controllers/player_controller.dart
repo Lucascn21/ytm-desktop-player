@@ -1,18 +1,22 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show Color;
 import 'package:path/path.dart' as p;
 import 'package:window_manager/window_manager.dart';
 import '../domain/player_event.dart';
 import '../models/song_info.dart';
 import '../models/song_meaning.dart';
+import '../services/album_color_service.dart';
 import '../services/contracts/platform_webview.dart';
 import '../services/discord_service.dart';
 import '../services/genius_meaning_service.dart';
 import '../services/lyrics_service.dart';
 import '../services/media_keys_service.dart';
+import '../services/sponsor_block_service.dart';
 import '../services/tray_service.dart';
 import '../services/ytm_bridge.dart';
+import '../views/theme/app_theme.dart';
 
 /// Controlador central de negocio y estado del reproductor.
 /// Gestiona la interacción con WebView, Discord RPC, servicio de letras, media keys y system tray.
@@ -21,6 +25,8 @@ class PlayerController {
   final DiscordService discord = DiscordService();
   final LyricsService lyrics = LyricsService();
   final GeniusMeaningService meaningService = GeniusMeaningService();
+  final AlbumColorService albumColorService = AlbumColorService();
+  final SponsorBlockService sponsorBlock = SponsorBlockService();
   final MediaKeysService mediaKeys = MediaKeysService();
   late final TrayService tray;
 
@@ -40,8 +46,16 @@ class PlayerController {
   final ValueNotifier<String> repeatMode = ValueNotifier<String>('NONE');
   final ValueNotifier<double> volume = ValueNotifier<double>(1.0);
   final ValueNotifier<bool> isMuted = ValueNotifier<bool>(false);
+  final ValueNotifier<Color> albumAccent = ValueNotifier<Color>(AppColors.brandRed);
+  final ValueNotifier<bool> sponsorBlockEnabled = ValueNotifier<bool>(true);
   final ValueNotifier<int> karaokeTab = ValueNotifier<int>(0); // 0: Letras, 1: Significado
   String _currentTrackUrl = '';
+  String _currentCoverUrl = '';
+  String _currentVideoId = '';
+  List<SkipSegment> _skipSegments = const [];
+  double _lastSkippedEnd = -1;
+  int _colorReqId = 0;
+  int _skipReqId = 0;
   int _lastVolumeSetMs = 0;
   int _lyricsReqId = 0;
   int _meaningReqId = 0;
@@ -139,6 +153,8 @@ class PlayerController {
         repeatMode.value = e.repeatMode;
         _syncVolumeFromEvent(e.volume, e.isMuted);
         _currentTrackUrl = e.trackUrl;
+        _updateAlbumAccent(e.coverUrl);
+        _updateSponsorBlock(e.trackUrl);
         if (e.isPlaying) {
           discord.updatePresence(
             title: e.title,
@@ -170,8 +186,21 @@ class PlayerController {
         if (repeatMode.value != e.repeatMode) repeatMode.value = e.repeatMode;
         _syncVolumeFromEvent(e.volume, e.isMuted);
 
-        if (e.trackUrl.isNotEmpty) _currentTrackUrl = e.trackUrl;
+        if (e.trackUrl.isNotEmpty) {
+          _currentTrackUrl = e.trackUrl;
+          _updateSponsorBlock(e.trackUrl);
+        }
+        if (e.coverUrl.isNotEmpty && e.coverUrl != _currentCoverUrl) {
+          _updateAlbumAccent(e.coverUrl);
+        }
         if (currentSong.value != null) {
+          if (sponsorBlockEnabled.value && e.isPlaying && _skipSegments.isNotEmpty) {
+            final seg = SponsorBlockService.findActiveSegment(_skipSegments, e.position);
+            if (seg != null && (seg.end - _lastSkippedEnd).abs() > 1.0) {
+              _lastSkippedEnd = seg.end;
+              seekTo(Duration(milliseconds: (seg.end * 1000).round()));
+            }
+          }
           final song = currentSong.value!;
           final songWasPlaying = song.isPlaying;
           final prevPos = song.position;
@@ -220,6 +249,30 @@ class PlayerController {
       case PlayerIdleEvent():
         break;
     }
+  }
+
+  void _updateAlbumAccent(String coverUrl) {
+    if (coverUrl == _currentCoverUrl || _isDisposed) return;
+    _currentCoverUrl = coverUrl;
+    final reqId = ++_colorReqId;
+    albumColorService.extractAccent(coverUrl).then((color) {
+      if (_isDisposed || reqId != _colorReqId) return;
+      albumAccent.value = color;
+    }).catchError((_) {});
+  }
+
+  void _updateSponsorBlock(String trackUrl) {
+    final videoId = SponsorBlockService.extractVideoId(trackUrl) ?? '';
+    if (videoId == _currentVideoId || _isDisposed) return;
+    _currentVideoId = videoId;
+    _skipSegments = const [];
+    _lastSkippedEnd = -1;
+    if (videoId.isEmpty) return;
+    final reqId = ++_skipReqId;
+    sponsorBlock.getSegments(videoId).then((segments) {
+      if (_isDisposed || reqId != _skipReqId) return;
+      _skipSegments = segments;
+    }).catchError((_) {});
   }
 
   void _scheduleLyricsFetch(String title, String artist) {
@@ -430,6 +483,7 @@ class PlayerController {
     mediaKeys.dispose();
     lyrics.dispose();
     meaningService.dispose();
+    sponsorBlock.dispose();
     discord.dispose();
     if (!_isExiting && isWebviewReady.value) {
       try {
@@ -451,6 +505,8 @@ class PlayerController {
     repeatMode.dispose();
     volume.dispose();
     isMuted.dispose();
+    albumAccent.dispose();
+    sponsorBlockEnabled.dispose();
     karaokeTab.dispose();
   }
 }
