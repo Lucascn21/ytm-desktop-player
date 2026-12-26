@@ -66,22 +66,29 @@ void main() {
       expect(activity.containsKey('buttons'), isFalse);
     });
 
-    test('adds Listen on YouTube Music button only for valid watch URLs', () {
+    test('adds Listen on YouTube Music button, links, and optional Song Story button', () {
       final activity = DiscordService.buildListeningActivity(
         title: 'Zzz',
         artist: 'EDEN',
         album: 'Zzz',
         coverUrl: 'https://lh3.googleusercontent.com/cover.jpg',
         trackUrl: 'https://music.youtube.com/watch?v=dQw4w9WgXcQ',
+        artistUrl: 'https://music.youtube.com/channel/UC123456',
+        geniusUrl: 'https://genius.com/Eden-zzz-lyrics',
         startEpoch: 1700000000,
         endEpoch: 1700000181,
       );
 
+      expect(activity['details_url'], 'https://music.youtube.com/watch?v=dQw4w9WgXcQ');
+      expect(activity['state_url'], 'https://music.youtube.com/channel/UC123456');
+      expect((activity['assets'] as Map)['large_url'], 'https://music.youtube.com/watch?v=dQw4w9WgXcQ');
       expect((activity['assets'] as Map)['large_text'], 'YouTube Music');
       expect(activity['buttons'], [
         {'label': 'Listen on YouTube Music', 'url': 'https://music.youtube.com/watch?v=dQw4w9WgXcQ'},
+        {'label': 'Song Story', 'url': 'https://genius.com/Eden-zzz-lyrics'},
       ]);
       expect(DiscordService.isValidYtmTrackUrl('https://evil.com/watch?v=dQw4w9WgXcQ'), isFalse);
+      expect(DiscordService.isValidGeniusUrl('https://user:pass@genius.com/test'), isFalse);
     });
   });
 }

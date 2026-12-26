@@ -1,0 +1,40 @@
+name: Bug Report
+description: Report a bug or crash in YTM Desktop Player
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      placeholder: "e.g., v1.1.0"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Windows version & WebView2 Runtime
+      placeholder: "e.g., Windows 11 24H2 (WebView2 preinstalled)"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open YTM Desktop Player
+        2. Play a track
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected vs. actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Screenshots or Discord / WebView2 notes
+      description: Optional. Avoid sharing personal account info or playlists.

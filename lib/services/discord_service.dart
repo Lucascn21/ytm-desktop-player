@@ -55,6 +55,24 @@ class DiscordService {
     return uri.path == '/watch' && RegExp(r'^[A-Za-z0-9_-]{11}$').hasMatch(v);
   }
 
+  /// Validates a Genius song page URL for the optional second Discord action button.
+  static bool isValidGeniusUrl(String url) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return false;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || uri.scheme != 'https' || uri.userInfo.isNotEmpty) return false;
+    final host = uri.host.toLowerCase();
+    return host == 'genius.com' || host == 'www.genius.com';
+  }
+
+  /// Validates an artist/channel URL on YouTube Music for `state_url`.
+  static bool isValidYtmUrl(String url) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return false;
+    final uri = Uri.tryParse(trimmed);
+    return uri != null && uri.scheme == 'https' && uri.userInfo.isNotEmpty == false && uri.host == 'music.youtube.com';
+  }
+
   /// Builds a modern Discord `SET_ACTIVITY` payload for music playback.
   static Map<String, dynamic> buildListeningActivity({
     required String title,
@@ -62,6 +80,8 @@ class DiscordService {
     required String album,
     required String coverUrl,
     String trackUrl = '',
+    String artistUrl = '',
+    String geniusUrl = '',
     required int startEpoch,
     required int endEpoch,
   }) {
@@ -80,6 +100,11 @@ class DiscordService {
       assets['large_image'] = coverUrl.trim();
     }
 
+    final hasTrackUrl = isValidYtmTrackUrl(trackUrl);
+    if (hasTrackUrl) {
+      assets['large_url'] = trackUrl.trim();
+    }
+
     final activity = <String, dynamic>{
       'type': 2, // LISTENING
       'status_display_type': 2, // Show track title (`details`) in member list
@@ -89,10 +114,22 @@ class DiscordService {
       'assets': assets,
     };
 
-    if (isValidYtmTrackUrl(trackUrl)) {
-      activity['buttons'] = [
-        {'label': 'Listen on YouTube Music', 'url': trackUrl.trim()},
-      ];
+    if (hasTrackUrl) {
+      activity['details_url'] = trackUrl.trim();
+    }
+    if (isValidYtmUrl(artistUrl)) {
+      activity['state_url'] = artistUrl.trim();
+    }
+
+    final buttons = <Map<String, String>>[];
+    if (hasTrackUrl) {
+      buttons.add({'label': 'Listen on YouTube Music', 'url': trackUrl.trim()});
+    }
+    if (isValidGeniusUrl(geniusUrl) && buttons.length < 2) {
+      buttons.add({'label': 'Song Story', 'url': geniusUrl.trim()});
+    }
+    if (buttons.isNotEmpty) {
+      activity['buttons'] = buttons;
     }
 
     return activity;
@@ -136,9 +173,12 @@ class DiscordService {
     required String album,
     required String coverUrl,
     String trackUrl = '',
+    String artistUrl = '',
+    String geniusUrl = '',
     required double position,
     required double duration,
     required bool isPlaying,
+    bool force = false,
   }) {
     if (_isDisposed || !isEnabled || _clientId.isEmpty) return;
 
@@ -158,7 +198,7 @@ class DiscordService {
 
     final trackChanged = trackId != _currentTrackId;
     final positionJumped = (position - _lastKnownPosition).abs() > 2.5;
-    if (!trackChanged && !positionJumped && _currentStartEpoch > 0 && _ipc.isConnected) {
+    if (!force && !trackChanged && !positionJumped && _currentStartEpoch > 0 && _ipc.isConnected) {
       _lastKnownPosition = position;
       return;
     }
@@ -174,6 +214,8 @@ class DiscordService {
       album: album,
       coverUrl: coverUrl,
       trackUrl: trackUrl,
+      artistUrl: artistUrl,
+      geniusUrl: geniusUrl,
       startEpoch: _currentStartEpoch,
       endEpoch: _currentEndEpoch,
     );

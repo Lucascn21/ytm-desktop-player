@@ -193,6 +193,7 @@ class PlayerController {
               album: activeSong.album,
               coverUrl: activeSong.coverUrl,
               trackUrl: _currentTrackUrl,
+              geniusUrl: currentMeaning.value?.geniusUrl ?? '',
               position: e.position,
               duration: activeSong.duration,
               isPlaying: false,
@@ -204,6 +205,7 @@ class PlayerController {
               album: activeSong.album,
               coverUrl: activeSong.coverUrl,
               trackUrl: _currentTrackUrl,
+              geniusUrl: currentMeaning.value?.geniusUrl ?? '',
               position: e.position,
               duration: activeSong.duration,
               isPlaying: true,
@@ -260,6 +262,20 @@ class PlayerController {
       final song = currentSong.value;
       if (song != null && song.title == title && song.artist == artist) {
         currentMeaning.value = meaning;
+        if (isPlaying.value && meaning.geniusUrl.isNotEmpty) {
+          discord.updatePresence(
+            title: song.title,
+            artist: song.artist,
+            album: song.album,
+            coverUrl: song.coverUrl,
+            trackUrl: _currentTrackUrl,
+            geniusUrl: meaning.geniusUrl,
+            position: playbackPosition.value,
+            duration: song.duration,
+            isPlaying: true,
+            force: true,
+          );
+        }
       }
     }).catchError((_) {
       if (_isDisposed || reqId != _meaningReqId) return;
@@ -316,6 +332,7 @@ class PlayerController {
         album: s.album,
         coverUrl: s.coverUrl,
         trackUrl: _currentTrackUrl,
+        geniusUrl: currentMeaning.value?.geniusUrl ?? '',
         position: playbackPosition.value,
         duration: s.duration,
         isPlaying: isPlaying.value,
